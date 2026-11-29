@@ -255,6 +255,13 @@ async function runOldModes(page) {
     await page.click('[data-test-mode="training"]');
     await chooseBuiltInCurve(page);
     await page.waitForSelector('#training-duration-slider');
+    // The slider must be on screen, not just in the page: it was once hidden
+    // on 1366x768 laptops together with the helper box.
+    out.trainingSlider = await page.evaluate(() => {
+        const r = document.getElementById('training-duration-slider').getBoundingClientRect();
+        return { width: Math.round(r.width), inView: r.width > 0 && r.bottom <= window.innerHeight && r.top >= 0 };
+    });
+    if (!out.trainingSlider.inView) throw new Error(`Training length slider is not visible: ${JSON.stringify(out.trainingSlider)}`);
     await page.evaluate(() => {
         const slider = document.getElementById('training-duration-slider');
         slider.value = '30';
@@ -620,7 +627,9 @@ async function main() {
         report.errors = errors;
         await browser.close();
     } else if (scenario === 'old-modes') {
-        const { browser, page, errors } = await launch();
+        // 1366x768: the most common Windows laptop screen, where the training
+        // length slider used to disappear.
+        const { browser, page, errors } = await launch({ viewport: { width: 1366, height: 768 } });
         await open(page, { user: 'tester01' });
         report.modes = await runOldModes(page);
         report.errors = errors;

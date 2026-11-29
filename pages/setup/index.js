@@ -371,7 +371,10 @@ export default {
             const header = root.querySelector('.setup-header');
             if (header) intro.appendChild(header);
             Array.from(card.children).forEach((el) => {
-                const isIntro = el.matches('h2, p, .lab-brief, .mode-helper-card');
+                // The training-length slider borrows the helper-card look but
+                // is a choice, not an explanation: it belongs in the choices
+                // column, and must never be dropped with the helper box.
+                const isIntro = el.matches('h2, p, .lab-brief, .mode-helper-card:not(.training-slider-card)');
                 (isIntro ? intro : choices).appendChild(el);
             });
             card.append(intro, choices);

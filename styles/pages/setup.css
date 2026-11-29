@@ -756,7 +756,7 @@
 
 /* Portrait phones: drop the repeated helper box so a step fits one screen. */
 @media (orientation: portrait) and (max-width: 700px) {
-    .page-setup.nb-page .mode-helper-card {
+    .page-setup.nb-page .mode-helper-card:not(.training-slider-card) {
         display: none;
     }
 
@@ -798,7 +798,7 @@
     .page-setup.nb-page .setup-col-intro > p,
     .page-setup.nb-page .lab-brief-label,
     .page-setup.nb-page .lab-brief-desc,
-    .page-setup.nb-page .mode-helper-card,
+    .page-setup.nb-page .mode-helper-card:not(.training-slider-card),
     .page-setup.nb-page .setup-col-panel .option-card span {
         display: none;
     }
@@ -829,9 +829,11 @@
     }
 }
 
-/* Laptops with a short screen: the helper box is the first thing to go. */
+/* Laptops with a short screen: the helper box is the first thing to go.
+   The training-length slider shares the helper-card class for its look, but
+   it is the only control on its step, so it always stays. */
 @media (orientation: landscape) and (max-height: 820px) {
-    .page-setup.nb-page .mode-helper-card {
+    .page-setup.nb-page .mode-helper-card:not(.training-slider-card) {
         display: none;
     }
 }
