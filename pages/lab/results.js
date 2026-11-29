@@ -345,6 +345,7 @@ function renderStudyPage(session, state) {
                 <p class="nb-fine nb-note" data-reveal style="--d:500ms">${esc(t('studyres_note'))}</p>
                 ${session.dev ? `<p class="nb-rehearsal" data-dev-run>${esc(t('labres_dev_run'))}</p>` : ''}
                 ${rehearsal ? `<p class="nb-rehearsal" data-rehearsal>${esc(t('labres_rehearsal'))}</p>` : ''}
+                ${session.source === 'demo' ? `<p class="nb-rehearsal" data-demo-curve>${esc(t('labres_demo_curve'))}</p>` : ''}
 
                 <div class="nb-legend" data-reveal>
                     <span><i class="nb-swatch" data-cond="on"></i>${esc(studyName('on'))}</span>
@@ -435,6 +436,7 @@ export default {
                         : ''}
                     ${session.dev ? `<p class="nb-rehearsal" data-dev-run>${esc(t('labres_dev_run'))}</p>` : ''}
                     ${rehearsal ? `<p class="nb-rehearsal" data-rehearsal>${esc(t('labres_rehearsal'))}</p>` : ''}
+                ${session.source === 'demo' ? `<p class="nb-rehearsal" data-demo-curve>${esc(t('labres_demo_curve'))}</p>` : ''}
 
                     <div class="nb-legend" data-reveal>
                         <span><i class="nb-swatch" data-cond="on"></i>${esc(condName('on'))}</span>

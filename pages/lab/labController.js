@@ -179,9 +179,28 @@ export function createLabController({
         return () => { stop(); strip.hidden = true; };
     }
 
+    // ---- demo curve ---------------------------------------------------------
+    // Demo input only (no headband, no camera): a scripted illustration in
+    // which the phone-on-desk part scores lower, with short dips where a
+    // glance at the phone would be. It is NOT a measurement: results from it
+    // stay tagged as demo (file names _DEMO, notice on the results page).
+    function demoCurve(cond, phaseSec) {
+        const wobble = Math.sin(phaseSec * 12.9898 + (cond === 'on' ? 3.1 : 7.7)) * 43758.5453;
+        const noise = (wobble - Math.floor(wobble) - 0.5) * 12;
+        if (cond === 'on') {
+            const dip = phaseSec % 75 < 8 ? -22 : 0;
+            return Math.max(5, Math.min(100, Math.round(54 + 7 * Math.sin(phaseSec / 33) + noise + dip)));
+        }
+        return Math.max(5, Math.min(100, Math.round(71 + 6 * Math.sin(phaseSec / 41) + noise)));
+    }
+
     // ---- one-second signal log ----------------------------------------------
     function readRow() {
         const s = runtime.getLabSample();
+        if (s.source === 'demo' && sampling && sampling.phase === 'test' && (sampling.cond === 'on' || sampling.cond === 'off')) {
+            s.focus = demoCurve(sampling.cond, sampling.base + sampling.count + 1);
+            s.score = s.focus;
+        }
         return {
             score: Number.isFinite(s.score) ? Math.round(s.score) : null,
             focus: Math.round(s.focus),
