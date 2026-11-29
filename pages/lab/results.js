@@ -16,6 +16,7 @@ import {
 } from './labCsv.js?v=2026-07-28-2';
 import { conditionsForOrder } from './labAnalysis.js?v=2026-07-28-2';
 import { figuresHTML, mountFigures, studyFiguresHTML, mountStudyFigures } from './charts.js?v=2026-07-28-2';
+import { labelsFor, variableKey } from './labVariables.js?v=2026-07-28-2';
 import { backdropHTML, bindThemeToggle, rollLabel, startReveals, themeToggleHTML } from '../../components/motion.js?v=2026-07-28-2';
 
 function esc(value) {
@@ -26,7 +27,73 @@ function fill(text, vars = {}) {
     return Object.keys(vars).reduce((out, key) => out.replace(`{${key}}`, vars[key]), text);
 }
 
-const condName = (cond) => t(cond === 'on' ? 'lab_cond_on' : 'lab_cond_off');
+// Names of the two conditions for the test on screen (set in render()):
+// null = the original phone comparison.
+let activeLabels = null;
+const condName = (cond) => (activeLabels ? activeLabels[cond] : t(cond === 'on' ? 'lab_cond_on' : 'lab_cond_off'));
+
+// One short line saying which input was used, when it was not the headband.
+function inputNote(session) {
+    if (session.source === 'eeg') return '';
+    return `<p class="nb-source-note" data-source-note="${esc(session.source)}">${esc(t(session.source === 'camera' ? 'labres_source_camera' : 'labres_source_demo'))}</p>`;
+}
+
+function exportExtrasHTML() {
+    return `
+        <div class="nb-actions nb-export-extra">
+            <button type="button" class="nb-btn" data-export-pdf>${esc(t('labres_export_pdf'))}</button>
+            <button type="button" class="nb-btn" data-export-png>${esc(t('labres_export_png'))}</button>
+            <button type="button" class="nb-btn" data-export-all>${esc(t('labres_export_all'))}</button>
+        </div>`;
+}
+
+// ---- PDF (A4, through the browser's "Save as PDF") and PNG ------------------
+function printPdf() {
+    const body = document.body;
+    const before = body.dataset.theme;
+    body.dataset.theme = 'light';
+    body.classList.add('nb-printing');
+    window.dispatchEvent(new Event('resize'));
+    const restore = () => {
+        body.classList.remove('nb-printing');
+        if (before) body.dataset.theme = before; else delete body.dataset.theme;
+        window.dispatchEvent(new Event('resize'));
+        window.removeEventListener('afterprint', restore);
+    };
+    window.addEventListener('afterprint', restore);
+    setTimeout(() => { try { window.print(); } catch (e) { restore(); } }, 300);
+}
+
+let htmlToImagePromise = null;
+function loadHtmlToImage() {
+    if (window.htmlToImage) return Promise.resolve(window.htmlToImage);
+    if (!htmlToImagePromise) {
+        htmlToImagePromise = new Promise((resolve, reject) => {
+            const script = document.createElement('script');
+            script.src = '/vendor/html-to-image/html-to-image.js';
+            script.onload = () => resolve(window.htmlToImage);
+            script.onerror = () => { htmlToImagePromise = null; reject(new Error('html-to-image unavailable')); };
+            document.head.appendChild(script);
+        });
+    }
+    return htmlToImagePromise;
+}
+
+async function savePng(node, name) {
+    const lib = await loadHtmlToImage();
+    const bg = getComputedStyle(document.body).backgroundColor || '#ffffff';
+    const url = await lib.toPng(node, {
+        pixelRatio: 2,
+        backgroundColor: bg,
+        filter: (el) => !(el.dataset && el.dataset.noPng !== undefined)
+    });
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = name;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+}
 
 // The one-sentence answer, built from the numbers.
 export function buildVerdict(cmp) {
@@ -155,7 +222,8 @@ function formatDate(iso) {
 }
 
 function renderHistory(sessions, currentId) {
-    const earlier = sessions.filter((s) => s.id !== currentId && !isStudySession(s)).slice(-8).reverse();
+    const current = sessions.find((s) => s.id === currentId);
+    const earlier = sessions.filter((s) => s.id !== currentId && !isStudySession(s) && variableKey(s) === variableKey(current)).slice(-8).reverse();
     if (!earlier.length) return `<p class="nb-fine">${esc(t('labres_history_empty'))}</p>`;
     const rows = earlier.map((s) => `
         <tr>
@@ -232,7 +300,7 @@ function animateIn(root) {
 // =============================================================================
 // Study (continuous) tests: brainwaves and self-rating only
 // =============================================================================
-const studyName = (cond) => t(cond === 'on' ? 'lab_cond_on' : 'study_cond_off');
+const studyName = (cond) => (activeLabels ? activeLabels[cond] : t(cond === 'on' ? 'lab_cond_on' : 'study_cond_off'));
 
 export function buildStudyVerdict(cmp) {
     if (!cmp || cmp.verdict === 'signal-invalid') return t('studyres_signal_invalid');
@@ -298,7 +366,8 @@ function renderStudyMarkers(session) {
 }
 
 function renderStudyHistory(sessions, currentId) {
-    const earlier = sessions.filter((s) => s.id !== currentId && isStudySession(s) && !s.dev).slice(-8).reverse();
+    const current = sessions.find((s) => s.id === currentId);
+    const earlier = sessions.filter((s) => s.id !== currentId && isStudySession(s) && !s.dev && variableKey(s) === variableKey(current)).slice(-8).reverse();
     if (!earlier.length) return `<p class="nb-fine">${esc(t('labres_history_empty'))}</p>`;
     const num = (v) => (Number.isFinite(v) ? Math.round(v) : '—');
     const rows = earlier.map((s) => `
@@ -325,7 +394,6 @@ function renderStudyHistory(sessions, currentId) {
 
 function renderStudyPage(session, state) {
     const [first, second] = conditionsForOrder(session.order);
-    const rehearsal = session.source !== 'eeg';
     return `
         <main class="page page-lab-results nb-page" data-session="${esc(session.id)}" data-source="${esc(session.source)}" data-measure="continuous">
             ${backdropHTML()}
@@ -339,13 +407,12 @@ function renderStudyPage(session, state) {
                 </header>
 
                 <p class="nb-eyebrow" data-reveal>${esc(t('studyres_title'))}</p>
-                <h1 class="nb-question" data-reveal style="--d:60ms">${esc(t('lab_question'))}</h1>
+                <h1 class="nb-question" data-reveal style="--d:60ms">${esc(labelsFor(session).question)}</h1>
                 <p class="nb-verdict" data-verdict="${esc(session.comparison.verdict)}" data-split="150">${esc(buildStudyVerdict(session.comparison))}</p>
                 <p class="nb-two-metrics" data-two-metrics data-reveal style="--d:400ms">${esc(t('studyres_two_metrics'))}</p>
                 <p class="nb-fine nb-note" data-reveal style="--d:500ms">${esc(t('studyres_note'))}</p>
                 ${session.dev ? `<p class="nb-rehearsal" data-dev-run>${esc(t('labres_dev_run'))}</p>` : ''}
-                ${rehearsal ? `<p class="nb-rehearsal" data-rehearsal>${esc(t('labres_rehearsal'))}</p>` : ''}
-                ${session.source === 'demo' ? `<p class="nb-rehearsal" data-demo-curve>${esc(t('labres_demo_curve'))}</p>` : ''}
+                ${inputNote(session)}
 
                 <div class="nb-legend" data-reveal>
                     <span><i class="nb-swatch" data-cond="on"></i>${esc(studyName('on'))}</span>
@@ -373,6 +440,7 @@ function renderStudyPage(session, state) {
                         <button type="button" class="nb-btn" data-export="study-seconds">${esc(t('labres_export_seconds'))}</button>
                         <button type="button" class="nb-btn" data-export="study-markers">${esc(t('study_export_markers'))}</button>
                     </div>
+                    ${exportExtrasHTML()}
                 </section>
 
                 <section class="nb-block" data-reveal>
@@ -412,10 +480,10 @@ export default {
                     </section>
                 </main>`;
         }
+        activeLabels = session.variable ? labelsFor(session) : null;
         if (isStudySession(session)) return renderStudyPage(session, state);
         const [first, second] = conditionsForOrder(session.order);
-        const rehearsal = session.source !== 'eeg';
-        return `
+            return `
             <main class="page page-lab-results nb-page" data-session="${esc(session.id)}" data-source="${esc(session.source)}">
                 ${backdropHTML()}
                 <section class="nb-shell">
@@ -428,15 +496,14 @@ export default {
                     </header>
 
                     <p class="nb-eyebrow" data-reveal>${esc(t('labres_title'))}</p>
-                    <h1 class="nb-question" data-reveal style="--d:60ms">${esc(t('lab_question'))}</h1>
+                    <h1 class="nb-question" data-reveal style="--d:60ms">${esc(labelsFor(session).question)}</h1>
                     <p class="nb-verdict" data-verdict="${esc(session.comparison.verdict)}" data-split="150">${esc(buildVerdict(session.comparison))}</p>
                     <p class="nb-fine nb-note" data-reveal style="--d:500ms">${esc(t('labres_note'))}</p>
                     ${session.comparison.verdict === 'clear' && session.comparison.task.rightGap !== 0
                         ? `<p class="nb-fine">${esc(fill(t('labres_base_note'), { n: session.comparison.task.sameBase }))}</p>`
                         : ''}
                     ${session.dev ? `<p class="nb-rehearsal" data-dev-run>${esc(t('labres_dev_run'))}</p>` : ''}
-                    ${rehearsal ? `<p class="nb-rehearsal" data-rehearsal>${esc(t('labres_rehearsal'))}</p>` : ''}
-                ${session.source === 'demo' ? `<p class="nb-rehearsal" data-demo-curve>${esc(t('labres_demo_curve'))}</p>` : ''}
+                ${inputNote(session)}
 
                     <div class="nb-legend" data-reveal>
                         <span><i class="nb-swatch" data-cond="on"></i>${esc(condName('on'))}</span>
@@ -463,6 +530,7 @@ export default {
                             <button type="button" class="nb-btn" data-export="seconds">${esc(t('labres_export_seconds'))}</button>
                             <button type="button" class="nb-btn" data-export="answers">${esc(t('labres_export_trials'))}</button>
                         </div>
+                        ${exportExtrasHTML()}
                     </section>
 
                     <section class="nb-block" data-reveal>
@@ -513,6 +581,37 @@ export default {
                     downloadCsv(fileName(session, 'answers'), trialsCsv(session));
                 }
             });
+        });
+
+        // PDF / PNG / every CSV at once.
+        const stamp = () => (session ? fileName(session, 'results').replace(/\.csv$/, '') : 'neurofocus_results');
+        root.querySelector('[data-export-pdf]')?.addEventListener('click', () => printPdf());
+        root.querySelector('[data-export-png]')?.addEventListener('click', async (e) => {
+            const btn = e.currentTarget;
+            btn.disabled = true;
+            try {
+                await savePng(root.querySelector('.nb-shell'), `${stamp()}.png`);
+            } catch (error) {
+                console.warn('PNG export failed', error);
+                window.alert(t('labres_export_png_failed'));
+            }
+            btn.disabled = false;
+        });
+        root.querySelector('[data-export-all]')?.addEventListener('click', () => {
+            const buttons = Array.from(root.querySelectorAll('[data-export]'));
+            buttons.forEach((b, i) => setTimeout(() => b.click(), i * 450));
+        });
+        // Each figure can be saved on its own as a PNG.
+        root.querySelectorAll('.nb-figure').forEach((fig, i) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'nb-link nb-figure-png';
+            btn.dataset.noPng = '';
+            btn.textContent = t('labres_export_figure_png');
+            btn.addEventListener('click', async () => {
+                try { await savePng(fig, `${stamp()}_fig${i + 1}.png`); } catch (error) { console.warn('PNG export failed', error); }
+            });
+            fig.appendChild(btn);
         });
 
         root.querySelector('[data-lab-again]')?.addEventListener('click', () => {

@@ -49,6 +49,14 @@ export const SUMMARY_HEADER = [
 ];
 
 export function summaryCsv(sessions = []) {
+    if (variableColumns(sessions)) {
+        const header = ['comparison', 'condition_a_name', 'condition_b_name', ...SUMMARY_HEADER]
+            .map((h) => h.replace(/^phone_on_desk_/, 'condition_a_').replace(/^phone_away_/, 'condition_b_'));
+        const csv = summaryCsv(sessions.map((s) => ({ ...s, variable: undefined })));
+        const lines = csv.split('\r\n').slice(1).filter(Boolean);
+        const rows = lines.map((line, i) => [sessions[i].variable.question, sessions[i].variable.on, sessions[i].variable.off].map(cell).join(',') + ',' + line);
+        return [header.map(cell).join(','), ...rows].join('\r\n') + '\r\n';
+    }
     const rows = sessions.map((s) => {
         const cmp = s.comparison || { task: {}, signal: {}, rating: {} };
         return [
@@ -117,8 +125,16 @@ export function fileName(session, kind) {
 // a test run the file holds that run only.
 export function summaryPool(sessions = [], current) {
     const isStudy = (s) => Boolean(s) && s.measure === 'continuous';
+    // Same comparison too (phone / music with lyrics / ...): one file, one question.
+    const varKey = (s) => (s && s.variable ? `${s.variable.id}|${s.variable.on}|${s.variable.off}` : 'phone');
     if (current?.dev) return sessions.filter((s) => s && s.id === current.id);
-    return sessions.filter((s) => s && isStudy(s) === isStudy(current) && !s.dev);
+    return sessions.filter((s) => s && isStudy(s) === isStudy(current) && varKey(s) === varKey(current) && !s.dev);
+}
+
+// Comparisons other than the phone one use neutral column names, plus three
+// columns that say what was compared. Phone files keep their original columns.
+function variableColumns(sessions) {
+    return Boolean(sessions[0] && sessions[0].variable);
 }
 
 // =============================================================================
@@ -159,6 +175,14 @@ export const STUDY_SUMMARY_HEADER = [
 ];
 
 export function studySummaryCsv(sessions = []) {
+    if (variableColumns(sessions)) {
+        const header = ['comparison', 'condition_a_name', 'condition_b_name', ...STUDY_SUMMARY_HEADER]
+            .map((h) => h.replace(/^phone_on_desk_/, 'condition_a_').replace(/^phone_put_away_/, 'condition_b_'));
+        const csv = studySummaryCsv(sessions.map((s) => ({ ...s, variable: undefined })));
+        const lines = csv.split('\r\n').slice(1).filter(Boolean);
+        const rows = lines.map((line, i) => [sessions[i].variable.question, sessions[i].variable.on, sessions[i].variable.off].map(cell).join(',') + ',' + line);
+        return [header.map(cell).join(','), ...rows].join('\r\n') + '\r\n';
+    }
     const rows = sessions.map((s) => {
         const cmp = s.comparison || { signal: {}, rating: {} };
         return [

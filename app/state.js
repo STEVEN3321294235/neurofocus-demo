@@ -19,6 +19,9 @@ const state = {
     // only the brainwave log and the self-rating.
     labMeasure: 'stroop',
     labCondMin: 15,
+    // What the test compares: 'phone' (default), 'lyrics', 'music', 'custom'.
+    labVariable: 'phone',
+    labCustom: { q: '', a: '', b: '' },
     labSwitchMin: 5,
     // Set when carrying on an unfinished study test after a crash or reload.
     labResume: false

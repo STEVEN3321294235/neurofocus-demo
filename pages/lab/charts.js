@@ -19,6 +19,14 @@
 
 const NS = 'http://www.w3.org/2000/svg';
 
+// Name of a condition as it was set when the test ran: the phone names for
+// phone tests (all older records), the stored names for any other comparison.
+function cn(session, t, cond) {
+    if (session && session.variable) return cond === 'on' ? session.variable.on : session.variable.off;
+    if (cond === 'on') return t('lab_cond_on');
+    return t(session && session.measure === 'continuous' ? 'study_cond_off' : 'lab_cond_off');
+}
+
 function esc(value) {
     return String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
@@ -126,9 +134,9 @@ function renderTimeline(host, session, t) {
         else bands.push({ key, phase: r.phase, cond: r.cond || '', from: r.sec, to: r.sec });
     });
     const isStudy = session.measure === 'continuous';
-    const offName = t(isStudy ? 'study_cond_off' : 'lab_cond_off');
+    const offName = cn(session, t, 'off');
     const bandName = (b) => {
-        if (b.phase === 'test') return b.cond === 'on' ? t('lab_cond_on') : offName;
+        if (b.phase === 'test') return b.cond === 'on' ? cn(session, t, 'on') : offName;
         return t(`fig_phase_${b.phase}`) || b.phase;
     };
     // Study tests only: events marked with key M, as small flags on the top edge.
@@ -267,7 +275,7 @@ function renderReaction(host, session, t, condOrder) {
     const marks = [];
     condOrder.forEach((cond, row) => {
         const cy = m.top + row * rowH + rowH / 2;
-        svg += `<text class="nf-phase-label" x="${m.left}" y="${cy - rowH / 2 + 12}">${esc(t(cond === 'on' ? 'lab_cond_on' : 'lab_cond_off'))}</text>`;
+        svg += `<text class="nf-phase-label" x="${m.left}" y="${cy - rowH / 2 + 12}">${esc(cn(session, t, cond))}</text>`;
         const list = trials.filter((tr) => tr.cond === cond);
         list.forEach((tr, i) => {
             const cx = x(tr.rtMs);
@@ -306,7 +314,7 @@ function renderReaction(host, session, t, condOrder) {
         });
         if (!best) { ring.setAttribute('visibility', 'hidden'); tip.hide(); return; }
         ring.setAttribute('cx', best.cx); ring.setAttribute('cy', best.cy); ring.setAttribute('visibility', 'visible');
-        const condName = t(best.cond === 'on' ? 'lab_cond_on' : 'lab_cond_off');
+        const condName = cn(session, t, best.cond);
         const lines = best.stats
             ? [fill(t('fig_tip_mean'), { v: Math.round(best.stats.mean) }), fill(t('fig_tip_range'), { a: Math.round(best.stats.low), b: Math.round(best.stats.high) }), `${condName} · ${fill(t('fig_tip_count'), { n: best.stats.n })}`]
             : [`${best.tr.rtMs} ms`, `${fill(t('fig_tip_answer'), { n: best.tr.seq })} · ${t(best.tr.timeout ? 'fig_tip_slow' : best.tr.correct ? 'fig_tip_right' : 'fig_tip_wrong')}`, `${condName} · ${t(best.tr.congruent ? 'fig_match' : 'fig_mismatch')}`];
@@ -394,7 +402,7 @@ function renderConflict(host, session, t, condOrder) {
         tip.show(best.px / s, best.py / s, [
             fill(t('fig_tip_mean'), { v: Math.round(best.c.mean) }),
             fill(t('fig_tip_range'), { a: Math.round(best.c.low), b: Math.round(best.c.high) }),
-            `${t(best.cond === 'on' ? 'lab_cond_on' : 'lab_cond_off')} · ${t(best.k === 0 ? 'fig_match' : 'fig_mismatch')}`
+            `${cn(session, t, best.cond)} · ${t(best.k === 0 ? 'fig_match' : 'fig_mismatch')}`
         ]);
     });
     svgEl.querySelector('[data-hit]').addEventListener('pointerleave', () => { ring.setAttribute('visibility', 'hidden'); tip.hide(); });
@@ -408,16 +416,16 @@ export function figuresHTML(session, t) {
     const condOrder = ['on', 'off'];
     const legend = `
         <div class="nb-figure-legend">
-            ${condOrder.map((c) => `<span><i class="nb-key-line" data-cond="${c}"></i>${esc(t(c === 'on' ? 'lab_cond_on' : 'lab_cond_off'))}</span>`).join('')}
+            ${condOrder.map((c) => `<span><i class="nb-key-line" data-cond="${c}"></i>${esc(cn(session, t, c))}</span>`).join('')}
         </div>`;
     const legendWithStages = `
         <div class="nb-figure-legend">
-            ${condOrder.map((c) => `<span><i class="nb-key-line" data-cond="${c}"></i>${esc(t(c === 'on' ? 'lab_cond_on' : 'lab_cond_off'))}</span>`).join('')}
+            ${condOrder.map((c) => `<span><i class="nb-key-line" data-cond="${c}"></i>${esc(cn(session, t, c))}</span>`).join('')}
             <span><i class="nb-key-line" data-cond="none"></i>${esc(t('fig_phase_practice'))} · ${esc(t('fig_phase_rest'))} · ${esc(t('fig_phase_switch'))}</span>
         </div>`;
     const legendDots = `
         <div class="nb-figure-legend">
-            ${condOrder.map((c) => `<span><i class="nb-key-line" data-cond="${c}"></i>${esc(t(c === 'on' ? 'lab_cond_on' : 'lab_cond_off'))}</span>`).join('')}
+            ${condOrder.map((c) => `<span><i class="nb-key-line" data-cond="${c}"></i>${esc(cn(session, t, c))}</span>`).join('')}
             <span><i class="nb-key-dot"></i>${esc(t('fig_tip_right'))}</span>
             <span><i class="nb-key-dot is-ring"></i>${esc(t('fig_tip_wrong'))}</span>
         </div>`;
@@ -425,7 +433,7 @@ export function figuresHTML(session, t) {
     const c = session.conditions;
     const rt = (cond) => meanWithRange((session.trials || []).filter((tr) => tr.phase === 'test' && tr.cond === cond && tr.correct && !tr.timeout).map((tr) => tr.rtMs));
     const fmt = (v, d = 0) => (Number.isFinite(v) ? v.toFixed(d) : '—');
-    const head = [t('fig_table_measure'), t('lab_cond_on'), t('lab_cond_off')];
+    const head = [t('fig_table_measure'), cn(session, t, 'on'), cn(session, t, 'off')];
     const tableTimeline = tableHTML(t, head, [
         [t('labres_focus'), fmt(c.on.signal.focusMean, 1), fmt(c.off.signal.focusMean, 1)],
         [t('labres_index'), fmt(c.on.signal.indexMean, 3), fmt(c.off.signal.indexMean, 3)]
@@ -521,7 +529,7 @@ function renderMinutes(host, session, t) {
     const H = height - m.top - m.bottom;
     const x = (minute) => m.left + (n === 1 ? W / 2 : ((minute - 1) / (n - 1)) * W);
     const y = (v) => m.top + H - (Math.max(0, Math.min(100, v)) / 100) * H;
-    const names = { on: t('lab_cond_on'), off: t('study_cond_off') };
+    const names = { on: cn(session, t, 'on'), off: cn(session, t, 'off') };
     const yTicks = [0, 25, 50, 75, 100];
     const xTicks = ticks(1, n, width < 520 ? 4 : 8).filter((v) => v >= 1 && v <= n && Number.isInteger(v));
 
@@ -602,7 +610,7 @@ function renderMinutes(host, session, t) {
 
 export function studyFiguresHTML(session, t) {
     const condOrder = ['on', 'off'];
-    const names = { on: t('lab_cond_on'), off: t('study_cond_off') };
+    const names = { on: cn(session, t, 'on'), off: cn(session, t, 'off') };
     const legend = (extra = '') => `
         <div class="nb-figure-legend">
             ${condOrder.map((c) => `<span><i class="nb-key-line" data-cond="${c}"></i>${esc(names[c])}</span>`).join('')}

@@ -6,6 +6,7 @@ import { resetAllData, deleteAccountData } from '../../services/storageService.j
 import { clearLabData, readAutosave, clearAutosave } from '../lab/labStore.js?v=2026-07-28-2';
 import { conditionsForOrder } from '../lab/labAnalysis.js?v=2026-07-28-2';
 import { fileName, downloadCsv, studySecondsCsv, studyMarkersCsv } from '../lab/labCsv.js?v=2026-07-28-2';
+import { VARIABLE_IDS, resolveVariable } from '../lab/labVariables.js?v=2026-07-28-2';
 import { backdropHTML, bindThemeToggle, startReveals, themeToggleHTML } from '../../components/motion.js?v=2026-07-28-2';
 
 // Experiment mode (TALE 2026): 'lab' = full test, 'quick' = one-minute try-out.
@@ -55,6 +56,38 @@ function saveStudyPrefs(state = getState()) {
 
 function isStudyChoice(state = getState()) {
     return state.testMode === 'lab' && state.labMeasure === 'continuous';
+}
+
+function escAttr(value) {
+    return String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+}
+
+// What to compare: phone (default) / lyrics / music / your own A vs B.
+function renderVariablePicker(state) {
+    const current = VARIABLE_IDS.includes(state.labVariable) ? state.labVariable : 'phone';
+    const custom = state.labCustom || {};
+    const option = (id) => `
+        <button type="button" class="lab-var-opt" role="radio" data-variable="${id}" aria-checked="${id === current}">${t(`var_${id}_name`)}</button>`;
+    return `
+        <div class="lab-measure lab-variable" data-lab-variable-picker>
+            <span class="lab-measure-title" id="lab-variable-title">${t('setup_variable_title')}</span>
+            <div class="lab-var-options" role="radiogroup" aria-labelledby="lab-variable-title">
+                ${VARIABLE_IDS.map(option).join('')}
+            </div>
+            <div class="lab-var-custom" data-variable-custom ${current === 'custom' ? '' : 'hidden'}>
+                <input type="text" maxlength="120" data-custom-q placeholder="${escAttr(t('var_custom_q_hint'))}" value="${escAttr(custom.q)}" aria-label="${escAttr(t('var_custom_q_hint'))}">
+                <div class="lab-var-custom-row">
+                    <input type="text" maxlength="40" data-custom-a placeholder="${escAttr(t('var_custom_a_hint'))}" value="${escAttr(custom.a)}" aria-label="${escAttr(t('var_custom_a_hint'))}">
+                    <span aria-hidden="true">↔</span>
+                    <input type="text" maxlength="40" data-custom-b placeholder="${escAttr(t('var_custom_b_hint'))}" value="${escAttr(custom.b)}" aria-label="${escAttr(t('var_custom_b_hint'))}">
+                </div>
+            </div>
+        </div>`;
+}
+
+function currentQuestion(state = getState()) {
+    if (state.testMode !== 'lab') return t('lab_question');
+    return resolveVariable(state.labVariable, state.labCustom, state.labMeasure).question;
 }
 
 function renderMeasurePicker(state) {
@@ -223,10 +256,18 @@ function renderDepthStep() {
     `;
 }
 
-function studyBriefDesc(state) {
-    return t('setup_study_desc')
-        .replace('{c}', state.labCondMin)
-        .replace('{s}', state.labSwitchMin);
+// The brief under the question: lengths and the two conditions being compared.
+function labBriefDesc(state = getState()) {
+    const v = resolveVariable(state.labVariable, state.labCustom, state.labMeasure);
+    if (isStudyChoice(state)) {
+        return t('setup_study_desc')
+            .replace('{c}', state.labCondMin)
+            .replace('{s}', state.labSwitchMin)
+            .replace('{a}', v.on)
+            .replace('{b}', v.off);
+    }
+    if (v.id === 'phone') return t('setup_lab_desc');
+    return t('setup_lab_desc_var').replace('{a}', v.on).replace('{b}', v.off);
 }
 
 function renderLabIntro(state) {
@@ -236,8 +277,8 @@ function renderLabIntro(state) {
         <div class="lab-brief" data-lab-brief="${quick ? 'quick' : 'full'}">
             <span class="lab-brief-kind">${t(quick ? 'setup_quick_title' : 'setup_lab_title')}</span>
             <span class="lab-brief-label">${t('setup_lab_question_label')}</span>
-            <strong class="lab-brief-question">${t('lab_question')}</strong>
-            <span class="lab-brief-desc" data-lab-brief-desc>${quick ? t('setup_quick_desc') : (study ? studyBriefDesc(state) : t('setup_lab_desc'))}</span>
+            <strong class="lab-brief-question" data-lab-brief-question>${escAttr(currentQuestion(state))}</strong>
+            <span class="lab-brief-desc" data-lab-brief-desc>${quick ? t('setup_quick_desc') : escAttr(labBriefDesc(state))}</span>
             ${quick ? `<span class="lab-brief-tag">${t('lab_demo_tag')}</span>` : ''}
         </div>
     `;
@@ -253,6 +294,7 @@ function renderModeStep(state = getState()) {
             <h2>${lab ? t('setup_lab_source_title') : t('setup_mode_title')}</h2>
             <p>${lab ? t('setup_lab_source_desc') : t('setup_mode_desc')}</p>
             ${full ? renderResumeBanner(state) : ''}
+            ${full && !state.labResume ? renderVariablePicker(state) : ''}
             ${full && !state.labResume ? renderMeasurePicker(state) : ''}
             <div class="setup-option-grid">
                 <button type="button" class="option-card option-danger" data-mode="eeg">
@@ -565,7 +607,7 @@ export default {
                     b.setAttribute('aria-checked', String((b.dataset.measure === 'continuous') === study));
                 });
                 if (times) times.hidden = !study;
-                if (briefDesc) briefDesc.textContent = study ? studyBriefDesc(getState()) : t('setup_lab_desc');
+                if (briefDesc) briefDesc.textContent = labBriefDesc();
             };
             picker.querySelectorAll('[data-measure]').forEach((b) => {
                 b.addEventListener('click', () => {
@@ -588,6 +630,33 @@ export default {
             };
             bindLength('[data-cond-min]', 'labCondMin', COND_MIN_RANGE, 15);
             bindLength('[data-switch-min]', 'labSwitchMin', SWITCH_MIN_RANGE, 5);
+        }
+
+        // --- Experiment: what to compare ---
+        const varPicker = root.querySelector('[data-lab-variable-picker]');
+        if (varPicker) {
+            const customBox = varPicker.querySelector('[data-variable-custom]');
+            const questionEl = root.querySelector('[data-lab-brief-question]');
+            const paintVariable = () => {
+                const id = getState().labVariable;
+                varPicker.querySelectorAll('[data-variable]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.variable === id)));
+                if (customBox) customBox.hidden = id !== 'custom';
+                if (questionEl) questionEl.textContent = currentQuestion();
+                const descEl = root.querySelector('[data-lab-brief-desc]');
+                if (descEl) descEl.textContent = labBriefDesc();
+            };
+            varPicker.querySelectorAll('[data-variable]').forEach((b) => {
+                b.addEventListener('click', () => {
+                    setState({ labVariable: b.dataset.variable });
+                    paintVariable();
+                });
+            });
+            [['[data-custom-q]', 'q'], ['[data-custom-a]', 'a'], ['[data-custom-b]', 'b']].forEach(([sel, key]) => {
+                varPicker.querySelector(sel)?.addEventListener('input', (e) => {
+                    setState({ labCustom: { ...(getState().labCustom || {}), [key]: e.target.value } });
+                    paintVariable();
+                });
+            });
         }
 
         // --- Experiment: carry on / give up an unfinished study test ---

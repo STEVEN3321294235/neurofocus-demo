@@ -132,8 +132,11 @@ export function sameMeasure(a, b) {
 
 // Order queue key: the study test balances its own two orders, so it never
 // unbalances the colour-word queue (whose key stays the plain source name).
-export function orderQueueKey(source, measure) {
-    return measure === 'continuous' ? `${source}:study` : source;
+// Each comparison other than the phone one (music with lyrics, ...) is its own
+// experiment, so it balances its own two orders too.
+export function orderQueueKey(source, measure, variableId = 'phone') {
+    const base = measure === 'continuous' ? `${source}:study` : source;
+    return variableId && variableId !== 'phone' ? `${base}:${variableId}` : base;
 }
 
 // --- continuous test in progress (crash / reload recovery) -------------------

@@ -83,10 +83,11 @@ export default {
                                 <button type="button" class="nb-btn nb-btn-lg" data-lab-quick>${rollLabel(t('home_try_quick'))}</button>
                             </div>
                             <dl class="nb-facts" data-reveal style="--d:600ms">
-                                <div><dt class="nb-mono">5</dt><dd>${t('home_stat_1')}</dd></div>
-                                <div><dt class="nb-mono">90</dt><dd>${t('home_stat_2')}</dd></div>
+                                <div><dt class="nb-mono">2</dt><dd>${t('home_stat_1')}</dd></div>
+                                <div><dt class="nb-mono">2</dt><dd>${t('home_stat_2')}</dd></div>
                                 <div><dt class="nb-mono">3</dt><dd>${t('home_stat_3')}</dd></div>
                             </dl>
+                            <p class="nb-fine nb-more-modes" data-reveal style="--d:680ms"><button type="button" class="nb-link" data-enter-app>${t('home_other_modes')}</button></p>
                         </div>
                         <div class="nb-slot" data-slot aria-hidden="true"></div>
                     </section>

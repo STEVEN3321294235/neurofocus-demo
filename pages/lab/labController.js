@@ -90,8 +90,10 @@ const AUTOSAVE_EVERY_MS = 10000;
 export function createLabController({
     root, runtime, mode, user, lang, onFinish, onQuickAgain, onQuickFull, onHome,
     measure = 'stroop', condSec = LAB_RULES.studySegmentMin * 60, switchSec = LAB_RULES.studySwitchMin * 60,
-    resume = null, onExit
+    resume = null, onExit, variable = null
 }) {
+    // What is compared. null or 'phone' = the original phone comparison.
+    const customVar = variable && variable.id !== 'phone' ? variable : null;
     const isQuick = mode === 'quick';
     // Continuous measurement (studying) belongs to the full test only.
     const isStudy = !isQuick && measure === 'continuous';
@@ -184,21 +186,46 @@ export function createLabController({
     // which the phone-on-desk part scores lower, with short dips where a
     // glance at the phone would be. It is NOT a measurement: results from it
     // stay tagged as demo (file names _DEMO, notice on the results page).
-    function demoCurve(cond, phaseSec) {
-        const wobble = Math.sin(phaseSec * 12.9898 + (cond === 'on' ? 3.1 : 7.7)) * 43758.5453;
-        const noise = (wobble - Math.floor(wobble) - 0.5) * 12;
-        if (cond === 'on') {
-            const dip = phaseSec % 75 < 8 ? -22 : 0;
-            return Math.max(5, Math.min(100, Math.round(54 + 7 * Math.sin(phaseSec / 33) + noise + dip)));
+    // Shaped like a MindWave 2 attention reading: whole numbers once a second
+    // that sit on a level for a moment and then step, a slow drift, and now
+    // and then a short drop. Each condition gets its own random level on each
+    // test, so the demo never decides which condition "wins".
+    const demoState = {};
+    function demoCurve(cond) {
+        const r = Math.random;
+        const clamp = (v) => Math.max(1, Math.min(100, Math.round(v)));
+        let st = demoState[cond];
+        if (!st) {
+            const base = 45 + r() * 32;
+            st = demoState[cond] = { base, value: base, hold: 0, dip: 0, dipLevel: 0 };
         }
-        return Math.max(5, Math.min(100, Math.round(71 + 6 * Math.sin(phaseSec / 41) + noise)));
+        st.base = Math.max(30, Math.min(85, st.base + (r() - 0.5) * 0.8));
+        if (st.dip > 0) {
+            st.dip -= 1;
+            if (st.dip === 0) st.value = st.dipLevel + 12;
+            return clamp(st.dipLevel + (r() - 0.5) * 8);
+        }
+        if (r() < 0.02) {
+            st.dip = 2 + Math.floor(r() * 4);
+            st.dipLevel = 12 + r() * 20;
+            return clamp(st.dipLevel);
+        }
+        if (st.hold > 0) {
+            st.hold -= 1;
+        } else {
+            st.hold = Math.floor(r() * 3);
+            const step = (r() + r() + r() - 1.5) * 16;
+            st.value += step + 0.2 * (st.base - st.value);
+        }
+        st.value = Math.max(5, Math.min(100, st.value));
+        return clamp(st.value + (r() - 0.5) * 3);
     }
 
     // ---- one-second signal log ----------------------------------------------
     function readRow() {
         const s = runtime.getLabSample();
         if (s.source === 'demo' && sampling && sampling.phase === 'test' && (sampling.cond === 'on' || sampling.cond === 'off')) {
-            s.focus = demoCurve(sampling.cond, sampling.base + sampling.count + 1);
+            s.focus = demoCurve(sampling.cond);
             s.score = s.focus;
         }
         return {
@@ -425,6 +452,7 @@ export function createLabController({
     }
 
     function placeText(cond) {
+        if (customVar) return cond === 'on' ? customVar.placeOn : customVar.placeOff;
         if (isStudy) return cond === 'on' ? t('lab_place_on') : t('study_place_off');
         return cond === 'on' ? t('lab_place_on') : t('lab_place_off');
     }
@@ -436,6 +464,7 @@ export function createLabController({
     }
 
     function condName(cond) {
+        if (customVar) return cond === 'on' ? customVar.on : customVar.off;
         if (isStudy) return cond === 'on' ? t('lab_cond_on') : t('study_cond_off');
         return cond === 'on' ? t('lab_cond_on') : t('lab_cond_off');
     }
@@ -696,7 +725,8 @@ export function createLabController({
     async function runFull() {
         const practiceBank = buildStroopBank(PRACTICE_SEED, STROOP_BLOCK_SIZE);
         const bank = buildStroopBank(STROOP_SEED);
-        const order = peekOrder(source);
+        const queueKey = orderQueueKey(source, 'stroop', customVar?.id);
+        const order = peekOrder(queueKey);
         const [first, second] = conditionsForOrder(order);
         const segSec = sec(LAB_RULES.segmentSec);
         const ratings = {};
@@ -771,10 +801,11 @@ export function createLabController({
             trials
         };
         if (dev) record.dev = true;
+        if (customVar) record.variable = { id: customVar.id, question: customVar.question, on: customVar.on, off: customVar.off };
         saveSession(record);
         // Shortened runs (?labfast=1 rehearsal, ?fast=1 test run) never use up
         // an order: the 2:2 balance counts real-length tests only.
-        if (!fast) commitOrder(source, order);
+        if (!fast) commitOrder(queueKey, order);
         if (typeof onFinish === 'function') onFinish(record.id);
     }
 
@@ -1043,7 +1074,7 @@ export function createLabController({
         return stageCard({
             name: 'study-intro',
             eyebrow: t('study_title'),
-            title: t('lab_question'),
+            title: customVar ? customVar.question : t('lab_question'),
             body: `
                 <p class="lab-lead">${esc(t('study_intro_lead'))}</p>
                 <ol class="lab-steps">${steps.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>
@@ -1099,7 +1130,8 @@ export function createLabController({
             onExit?.();
             return;
         }
-        const order = snap ? snap.order : peekOrder(orderQueueKey(source, 'continuous'));
+        const studyQueue = orderQueueKey(source, 'continuous', customVar?.id);
+        const order = snap ? snap.order : peekOrder(studyQueue);
         const [first, second] = conditionsForOrder(order);
         study = {
             order, first, second,
@@ -1207,6 +1239,7 @@ export function createLabController({
             lang: langCode,
             fast,
             ...(dev ? { dev: true } : {}),
+            ...(customVar ? { variable: { id: customVar.id, question: customVar.question, on: customVar.on, off: customVar.off } } : {}),
             segmentSec: study.segSec,
             switchSec: study.swSec,
             minuteSec: study.binSec,
@@ -1224,7 +1257,7 @@ export function createLabController({
             return;
         }
         clearAutosave();
-        if (!fast) commitOrder(orderQueueKey(source, 'continuous'), order);
+        if (!fast) commitOrder(studyQueue, order);
         if (typeof onFinish === 'function') onFinish(record.id);
     }
 
@@ -1253,13 +1286,9 @@ export function createLabController({
             if (dev) {
                 tag.textContent = t('lab_tag_fast');
                 tag.hidden = false;
-            } else if (isQuick) {
-                tag.textContent = t('lab_demo_tag');
-                tag.hidden = false;
-            } else if (source !== 'eeg') {
-                tag.textContent = t(source === 'camera' ? 'lab_tag_camera' : 'lab_tag_demo');
-                tag.hidden = false;
             }
+            // Demo / camera: no corner tag during the test (the results page
+            // and the file names say which input was used).
             if (isStudy) {
                 window.addEventListener('keydown', onStudyKey, true);
                 document.addEventListener('visibilitychange', onVisibility);

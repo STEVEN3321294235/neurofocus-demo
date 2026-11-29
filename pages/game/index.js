@@ -11,6 +11,9 @@ async function getRuntime() {
 // Experiment mode (lab / quick): the controller that runs the test screens.
 // Null in training, challenge and study.
 let labController = null;
+// True when the page itself sends the visitor elsewhere (its buttons do their
+// own clean-up and set the next state); false for Back / swipe / typed address.
+let leavingByButton = false;
 
 
 export default {
@@ -256,6 +259,7 @@ export default {
     },
 
     async mount({ root, router }) {
+        leavingByButton = false;
         const state = getState();
         const isLab = state.testMode === 'lab' || state.testMode === 'quick';
         // The one-minute try-out needs no account; everything else does.
@@ -287,12 +291,17 @@ export default {
             // Study (continuous) measurement only: carrying on after a crash or
             // reload uses the copy the test saved every 10 seconds.
             const isStudy = state.testMode === 'lab' && state.labMeasure === 'continuous';
+            const { resolveVariable } = await import('../lab/labVariables.js?v=2026-07-28-2');
+            const variable = state.testMode === 'lab'
+                ? resolveVariable(state.labVariable, state.labCustom, isStudy ? 'continuous' : 'stroop')
+                : null;
             let resume = null;
             if (isStudy && state.labResume) {
                 const { readAutosave } = await import('../lab/labStore.js?v=2026-07-28-2');
                 resume = readAutosave(state.currentUser);
             }
             const leave = async (next) => {
+                leavingByButton = true;
                 labController?.destroy();
                 labController = null;
                 await runtime.disposeGameSession();
@@ -309,6 +318,7 @@ export default {
                 condSec: Math.round(Number(state.labCondMin || 15) * 60),
                 switchSec: Math.round(Number(state.labSwitchMin || 5) * 60),
                 resume,
+                variable,
                 onFinish: () => {
                     setState({ labResume: false });
                     router.navigate('lab-results');
@@ -426,6 +436,7 @@ export default {
             homeButton.addEventListener('click', async () => {
                 const confirmed = window.confirm(isLab ? t('lab_exit_confirm') : t('game_home_confirm'));
                 if (!confirmed) return;
+                leavingByButton = true;
                 labController?.destroy();
                 labController = null;
                 await runtime.disposeGameSession();
@@ -440,6 +451,7 @@ export default {
             logoutButton.addEventListener('click', async () => {
                 const confirmed = window.confirm(t('game_logout_confirm'));
                 if (!confirmed) return;
+                leavingByButton = true;
                 labController?.destroy();
                 labController = null;
                 await runtime.disposeGameSession();
@@ -460,6 +472,21 @@ export default {
             runtime.disposeGameSession();
         } catch (error) {
             console.warn('Unable to dispose game session cleanly.', error);
+        }
+        // Leaving any other way than to a results page (the browser's Back
+        // button, a trackpad swipe, a typed address) used to skip the clean-up
+        // the in-page buttons do: the loading screen and its counter stayed up,
+        // and the next test started with an old connection and no data. Do the
+        // same clean-up here, whatever the way out.
+        const next = String(window.location.hash || '').replace(/^#/, '');
+        const loader = document.getElementById('transition-loader');
+        if (loader) {
+            loader.style.opacity = '0';
+            loader.style.display = 'none';
+        }
+        if (!leavingByButton && next !== 'results' && next !== 'lab-results') {
+            try { await disposeMode(); } catch (error) { /* already closed */ }
+            resetFlowState();
         }
     }
 };

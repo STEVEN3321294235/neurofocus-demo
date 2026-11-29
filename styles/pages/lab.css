@@ -1122,3 +1122,63 @@ body.lab-study #canvas-container {
     border-top: 7px solid var(--nb-warn);
     vertical-align: 0.1em;
 }
+
+/* ---- Results: short input note, export row, per-figure PNG -------------------- */
+.nb-source-note {
+    margin: 0.6rem 0 0;
+    color: var(--nb-muted);
+    font-family: var(--nb-mono);
+    font-size: 0.75rem;
+}
+
+.nb-export-extra {
+    margin-top: 0.6rem;
+}
+
+.nb-figure-png {
+    margin-top: 0.5rem;
+    font-size: 0.75rem;
+}
+
+/* ---- Print / Save as PDF: A4, light, no buttons ------------------------------- */
+@page {
+    size: A4;
+    margin: 12mm;
+}
+
+@media print {
+    body.nb-printing .nb-backdrop,
+    body.nb-printing .nb-actions,
+    body.nb-printing .nb-icon-btn,
+    body.nb-printing .nb-figure-png,
+    body.nb-printing details,
+    body.nb-printing #transition-loader {
+        display: none !important;
+    }
+
+    body.nb-printing,
+    body.nb-printing .page-lab-results {
+        background: #ffffff !important;
+    }
+
+    body.nb-printing .nb-shell {
+        max-width: none;
+        padding: 0;
+    }
+
+    body.nb-printing .nb-row,
+    body.nb-printing .nb-figure,
+    body.nb-printing .nb-block {
+        break-inside: avoid;
+        box-shadow: none !important;
+    }
+
+    body.nb-printing [data-reveal] {
+        opacity: 1 !important;
+        transform: none !important;
+    }
+
+    body.nb-printing .nf-draw {
+        stroke-dashoffset: 0 !important;
+    }
+}
