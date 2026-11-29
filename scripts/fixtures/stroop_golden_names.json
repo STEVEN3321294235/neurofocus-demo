@@ -1,0 +1,13 @@
+{
+  "eeg": [
+    "neurofocus_golden_01_張_20261120-0405_summary.csv",
+    "neurofocus_golden_01_張_20261120-0405_seconds.csv",
+    "neurofocus_golden_01_張_20261120-0405_answers.csv"
+  ],
+  "demo": [
+    "neurofocus_golden_01_張_20261121-0930_summary_DEMO.csv",
+    "neurofocus_golden_01_張_20261121-0930_seconds_DEMO.csv",
+    "neurofocus_golden_01_張_20261121-0930_answers_DEMO.csv"
+  ],
+  "camera": "neurofocus_golden_01_張_20261120-0405_answers_CAMERA.csv"
+}

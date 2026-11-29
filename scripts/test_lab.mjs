@@ -264,5 +264,28 @@ console.log(`\n${passed} tests passed`);
         assert.match(csv.fileName({ ...session, source: 'camera' }, 'answers'), /_answers_CAMERA\.csv$/);
         assert.ok(!name.includes('@'));
     });
-    console.log(`\n${passed} tests passed (including CSV)`);
 }
+
+// ---------- golden copy: the colour-word test output must never change ----------
+// scripts/fixtures/ was written by scripts/make_stroop_golden.mjs BEFORE the
+// continuous (study) measurement existed. Same records, same files, byte for byte.
+{
+    process.env.TZ = 'UTC';
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const golden = await import('./make_stroop_golden.mjs');
+    const dir = golden.FIXTURE_DIR;
+    const read = (name) => fs.readFileSync(path.join(dir, name), 'utf8');
+    const stored = JSON.parse(read('stroop_golden_records.json'));
+
+    test('golden: the Stroop record is built exactly as before', () => {
+        assert.deepEqual(JSON.parse(JSON.stringify(golden.goldenRecords())), stored);
+    });
+
+    test('golden: the three Stroop CSV files and their names are unchanged', () => {
+        const outputs = golden.goldenOutputs(stored);
+        Object.entries(outputs).forEach(([name, text]) => assert.equal(text, read(name), name));
+    });
+}
+console.log(`\n${passed} tests passed (including CSV and golden copy)`);
+
