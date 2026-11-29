@@ -287,5 +287,163 @@ console.log(`\n${passed} tests passed`);
         Object.entries(outputs).forEach(([name, text]) => assert.equal(text, read(name), name));
     });
 }
-console.log(`\n${passed} tests passed (including CSV and golden copy)`);
+// ---------- continuous measurement (studying) ----------
+{
+    const A = await import('../pages/lab/labAnalysis.js');
+    const csv = await import('../pages/lab/labCsv.js');
+    const store = await import('../pages/lab/labStore.js');
+
+    test('study: 15 minutes need 600 good seconds (two thirds), 599 is not enough', () => {
+        const mk = (good) => Array.from({ length: 900 }, (_, i) => ({ good: i < good, score: 50, index: null }));
+        assert.equal(A.summarizeSeconds(mk(600), 900).neededSeconds, 600);
+        assert.equal(A.summarizeSeconds(mk(600), 900).valid, true);
+        assert.equal(A.summarizeSeconds(mk(599), 900).valid, false);
+    });
+
+    const bands = { delta: 1, theta: 2, lowAlpha: 3, highAlpha: 4, lowBeta: 5, highBeta: 6, lowGamma: 7, midGamma: 8 };
+    const packetsEvery = (fromMs, toMs, stepMs, extra = {}) => {
+        const out = [];
+        for (let t = fromMs; t < toMs; t += stepMs) out.push({ t, score: 60, signal: 95, bands, ...extra });
+        return out;
+    };
+
+    test('study: rows come from packet times, so a 90 s hidden window loses nothing', () => {
+        // Packets every second for 120 s; the page was hidden from 10 s to 100 s.
+        const packets = packetsEvery(1000 + 300, 1000 + 120000, 1000);
+        const rows = A.rowsFromPackets(packets, 1000, 0, 120, [[1000 + 10000, 1000 + 100000]]);
+        assert.equal(rows.length, 120);
+        assert.equal(rows.filter((r) => r.good).length, 120);
+        assert.equal(rows.filter((r) => r.hidden).length, 90);
+        assert.equal(rows[5].index, 11 / 9);
+    });
+
+    test('study: no packet for 3 s -> those seconds are not good; nothing is made up', () => {
+        const packets = [...packetsEvery(300, 5000, 1000), ...packetsEvery(9300, 12000, 1000)];
+        const rows = A.rowsFromPackets(packets, 0, 0, 12, []);
+        // Packets at 0.3 ... 4.3 s, then 9.3 ... 11.3 s. A second counts while
+        // the newest packet is under 2.5 s old at its end.
+        assert.equal(rows.map((r) => (r.good ? 1 : 0)).join(''), '111111000111');
+        assert.equal(rows[8].good, false);   // last packet 4.3 s, second 8 ends at 9 s: 4.7 s old
+        assert.equal(rows[10].good, true);
+        assert.equal(A.rowsFromPackets([], 0, 0, 3, []).every((r) => r.score === null && !r.good), true);
+    });
+
+    test('study: weak contact in packets -> not good', () => {
+        const rows = A.rowsFromPackets(packetsEvery(100, 3000, 1000, { signal: 50 }), 0, 0, 3, []);
+        assert.equal(rows.every((r) => !r.good && r.signal === 50), true);
+    });
+
+    test('study: one-minute means skip a minute with under half good seconds', () => {
+        const rows = Array.from({ length: 180 }, (_, i) => ({ phaseSec: i + 1, score: 40 + Math.floor(i / 60) * 10, good: i < 60 || i >= 120 || i % 3 === 0 }));
+        const m = A.minuteMeans(rows, 60);
+        assert.deepEqual(m.map((x) => x.mean), [40, null, 60]);
+        assert.deepEqual(m.map((x) => x.good), [60, 20, 60]);
+    });
+
+    test('study: compare uses brainwaves and self-rating only', () => {
+        const cond = (focus, rating, valid = true) => ({ signal: { valid, focusMean: focus, indexMean: 0.5 }, rating });
+        const clear = A.compareContinuous(cond(50, 5), cond(58, 7));
+        assert.equal(clear.task, null);
+        assert.equal(clear.verdict, 'clear');
+        assert.equal(clear.signal.focusGap, 8);
+        assert.equal(clear.compared, 2);
+        assert.equal(clear.agree, true);
+        assert.equal(A.compareContinuous(cond(50, 5), cond(53, 5)).verdict, 'same');
+        const weak = A.compareContinuous(cond(50, 5, false), cond(60, 8));
+        assert.equal(weak.verdict, 'signal-invalid');
+        assert.equal(weak.compared, 1);
+        assert.equal(weak.agree, false);
+    });
+
+    const studySession = {
+        id: 'lab_study', measure: 'continuous', user: 'tester01', startedAt: '2026-11-29T02:00:00.000Z', source: 'eeg', order: 'on-first',
+        segmentSec: 900, switchSec: 300, fast: false,
+        rest: { focusMean: 50, indexMean: 0.4, goodSeconds: 30 },
+        conditions: {
+            on: { position: 1, rating: 5, task: null, signal: A.summarizeSeconds([], 900) },
+            off: { position: 2, rating: 7, task: null, signal: A.summarizeSeconds([], 900) }
+        },
+        seconds: [{ sec: 31, phase: 'test', cond: 'on', phaseSec: 1, score: 50, signal: 90, good: true, bands, index: 11 / 9, hidden: true, backfilled: false }],
+        markers: [{ no: 1, sec: 31, phase: 'test', cond: 'on', phaseSec: 1, atIso: '2026-11-29T02:01:00.000Z', label: 'looked_at_phone' },
+            { no: 2, sec: 31, phase: 'test', cond: 'on', phaseSec: 1, atIso: '2026-11-29T02:05:00.000Z', label: 'resumed', gapSec: 42 }],
+        recovered: [{ step: 'cond1', gapSec: 42 }]
+    };
+    studySession.comparison = A.compareContinuous(studySession.conditions.on, studySession.conditions.off);
+
+    test('study csv: three files with their own columns', () => {
+        const sum = csv.studySummaryCsv([studySession]).trim().split('\r\n');
+        assert.equal(sum[0].split(',').length, csv.STUDY_SUMMARY_HEADER.length);
+        assert.equal(sum[1].split(',').length, csv.STUDY_SUMMARY_HEADER.length);
+        assert.ok(sum[0].includes('phone_put_away_focus_mean'));
+        const secs = csv.studySecondsCsv(studySession).trim().split('\r\n');
+        assert.equal(secs[0], [...csv.SECONDS_HEADER, 'page_hidden', 'backfilled', 'markers'].join(','));
+        assert.equal(secs[1], '31,test,on,1,50,90,1,1,2,3,4,5,6,7,8,1.2222,1,0,looked_at_phone;resumed');
+        const marks = csv.studyMarkersCsv(studySession).trim().split('\r\n');
+        assert.equal(marks.length, 3);
+        assert.equal(marks[2], '2,31,test,on,1,2026-11-29T02:05:00.000Z,resumed,42');
+    });
+
+    test('study csv: test runs are tagged _TEST, given-up tests _PARTIAL', () => {
+        assert.match(csv.fileName({ ...studySession, dev: true }, 'study-seconds'), /_study-seconds_TEST\.csv$/);
+        assert.match(csv.fileName({ ...studySession, partial: true }, 'study-markers'), /_study-markers_PARTIAL\.csv$/);
+        assert.match(csv.fileName(studySession, 'study-summary'), /\d{4}_study-summary\.csv$/);
+    });
+
+    test('summary pool: colour-word file never includes study or test-run tests', () => {
+        const stroopA = { id: 'a' };
+        const stroopDev = { id: 'b', dev: true };
+        const study = { id: 'c', measure: 'continuous' };
+        const all = [stroopA, study, stroopDev];
+        assert.deepEqual(csv.summaryPool(all, stroopA).map((s) => s.id), ['a']);
+        assert.deepEqual(csv.summaryPool(all, study).map((s) => s.id), ['c']);
+        assert.deepEqual(csv.summaryPool(all, stroopDev).map((s) => s.id), ['b']);
+    });
+
+    // A tiny localStorage for the store.
+    const mem = new Map();
+    globalThis.localStorage = {
+        getItem: (k) => (mem.has(k) ? mem.get(k) : null),
+        setItem: (k, v) => mem.set(k, String(v)),
+        removeItem: (k) => mem.delete(k)
+    };
+
+    test('order: study tests balance their own 2:2 queue, apart from colour-word', () => {
+        assert.equal(store.orderQueueKey('eeg', 'continuous'), 'eeg:study');
+        assert.equal(store.orderQueueKey('eeg', 'stroop'), 'eeg');
+        const seen = [];
+        for (let i = 0; i < 8; i += 1) {
+            const key = store.orderQueueKey('eeg', 'continuous');
+            const o = store.peekOrder(key);
+            seen.push(o);
+            store.commitOrder(key, o);
+        }
+        assert.equal(seen.slice(0, 4).filter((o) => o === 'on-first').length, 2);
+        assert.equal(seen.slice(4).filter((o) => o === 'on-first').length, 2);
+        const queues = JSON.parse(mem.get('nf_lab_order_queue_v1'));
+        assert.equal(queues.eeg, undefined);   // colour-word queue untouched
+    });
+
+    test('order: a test run that never commits leaves the queue as it was', () => {
+        const key = store.orderQueueKey('eeg', 'continuous');
+        const first = store.peekOrder(key);
+        const before = mem.get('nf_lab_order_queue_v1');
+        assert.equal(store.peekOrder(key), first);
+        assert.equal(store.peekOrder(key), first);
+        assert.equal(mem.get('nf_lab_order_queue_v1'), before);
+    });
+
+    test('autosave: saved per user, read back, too old or other user ignored, cleared', () => {
+        assert.equal(store.saveAutosave({ user: 'u1', step: 'cond1', seconds: [] }), true);
+        assert.equal(store.readAutosave('u1').step, 'cond1');
+        assert.equal(store.readAutosave('u2'), null);
+        const old = JSON.parse(mem.get('nf_lab_autosave_v1'));
+        old.savedAt = Date.now() - 25 * 3600 * 1000;
+        mem.set('nf_lab_autosave_v1', JSON.stringify(old));
+        assert.equal(store.readAutosave('u1'), null);
+        store.saveAutosave({ user: 'u1', step: 'rest', seconds: [] });
+        store.clearLabData('u1');
+        assert.equal(store.readAutosave('u1'), null);
+    });
+}
+console.log(`\n${passed} tests passed (including CSV, golden copy and study measurement)`);
 

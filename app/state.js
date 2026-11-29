@@ -13,7 +13,15 @@ const state = {
     focusSource: 'simulation-fallback',
     environment: 'ocean',
     studySubject: null,
-    studyDepth: null
+    studyDepth: null,
+    // Experiment mode: how each condition is measured. 'stroop' = the
+    // colour-word test (default, unchanged); 'continuous' = studying, with
+    // only the brainwave log and the self-rating.
+    labMeasure: 'stroop',
+    labCondMin: 15,
+    labSwitchMin: 5,
+    // Set when carrying on an unfinished study test after a crash or reload.
+    labResume: false
 };
 
 const listeners = new Set();
@@ -46,6 +54,8 @@ export function resetFlowState() {
         focusSource: 'simulation-fallback',
         environment: 'ocean',
         studySubject: null,
-        studyDepth: null
+        studyDepth: null,
+        labMeasure: 'stroop',
+        labResume: false
     });
 }

@@ -103,10 +103,106 @@ function stamp(iso) {
     return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`;
 }
 
-// neurofocus_<user>_<yyyymmdd-hhmm>_<kind>[_DEMO|_CAMERA].csv
+// neurofocus_<user>_<yyyymmdd-hhmm>_<kind>[_DEMO|_CAMERA][_TEST][_PARTIAL].csv
+//   _TEST     a ?fast=1 test run (never real data, whatever the input)
+//   _PARTIAL  what an unfinished study test had collected when it was given up
 export function fileName(session, kind) {
     const tag = session.source === 'eeg' ? '' : `_${session.source === 'camera' ? 'CAMERA' : 'DEMO'}`;
-    return `neurofocus_${safeName(session.user)}_${stamp(session.startedAt)}_${kind}${tag}.csv`;
+    const extra = `${session.dev ? '_TEST' : ''}${session.partial ? '_PARTIAL' : ''}`;
+    return `neurofocus_${safeName(session.user)}_${stamp(session.startedAt)}_${kind}${tag}${extra}.csv`;
+}
+
+// Which tests go into the summary file: tests of the same kind as this one
+// (colour-word or study). Test runs (?fast=1) never mix with real tests: from
+// a test run the file holds that run only.
+export function summaryPool(sessions = [], current) {
+    const isStudy = (s) => Boolean(s) && s.measure === 'continuous';
+    if (current?.dev) return sessions.filter((s) => s && s.id === current.id);
+    return sessions.filter((s) => s && isStudy(s) === isStudy(current) && !s.dev);
+}
+
+// =============================================================================
+// Continuous measurement (studying): three files of its own
+//   study-summary  one row per study test (all of this user's, oldest first)
+//   study-seconds  one row per second, as the colour-word file, plus three
+//                  columns: page_hidden, backfilled, markers
+//   study-markers  one row per event the experimenter marked (key M)
+// =============================================================================
+const MARKER_COUNTED = (m) => m.label !== 'resumed';
+
+function studyConditionColumns(prefix) {
+    return [
+        `${prefix}_position`, `${prefix}_focus_mean`, `${prefix}_index_mean`, `${prefix}_index_median`,
+        `${prefix}_good_seconds`, `${prefix}_needed_seconds`, `${prefix}_signal_valid`, `${prefix}_self_rating`,
+        `${prefix}_markers`
+    ];
+}
+
+function studyConditionValues(session, cond) {
+    const c = session.conditions?.[cond];
+    if (!c) return Array(9).fill('');
+    const markers = (session.markers || []).filter((m) => m.phase === 'test' && m.cond === cond && MARKER_COUNTED(m)).length;
+    return [
+        c.position, c.signal.focusMean, c.signal.indexMean, c.signal.indexMedian,
+        c.signal.goodSeconds, c.signal.neededSeconds, c.signal.valid ? 1 : 0, c.rating,
+        markers
+    ];
+}
+
+export const STUDY_SUMMARY_HEADER = [
+    'user', 'test_id', 'started_at', 'input_source', 'order', 'condition_sec', 'switch_sec',
+    'rest_focus_mean', 'rest_index_mean', 'rest_good_seconds',
+    ...studyConditionColumns('phone_on_desk'),
+    ...studyConditionColumns('phone_put_away'),
+    'focus_gap', 'index_gap', 'rating_gap', 'signal_direction', 'rating_direction',
+    'results_compared', 'results_agree', 'verdict', 'recovered', 'fast_test'
+];
+
+export function studySummaryCsv(sessions = []) {
+    const rows = sessions.map((s) => {
+        const cmp = s.comparison || { signal: {}, rating: {} };
+        return [
+            s.user, s.id, s.startedAt, s.source, s.order, s.segmentSec, s.switchSec,
+            s.rest?.focusMean, s.rest?.indexMean, s.rest?.goodSeconds,
+            ...studyConditionValues(s, 'on'),
+            ...studyConditionValues(s, 'off'),
+            cmp.signal.focusGap, cmp.signal.indexGap, cmp.rating.gap, cmp.signal.dir, cmp.rating.dir,
+            cmp.compared, cmp.agree ? 1 : 0, cmp.verdict,
+            (s.recovered || []).length, s.fast ? 1 : 0
+        ];
+    });
+    return toCsv(STUDY_SUMMARY_HEADER, rows);
+}
+
+export const STUDY_SECONDS_HEADER = [...SECONDS_HEADER, 'page_hidden', 'backfilled', 'markers'];
+
+export function studySecondsCsv(session) {
+    const bySec = new Map();
+    (session.markers || []).forEach((m) => {
+        if (!bySec.has(m.sec)) bySec.set(m.sec, []);
+        bySec.get(m.sec).push(m.label);
+    });
+    const rows = (session.seconds || []).map((r) => [
+        r.sec, r.phase, r.cond || '', r.phaseSec, r.score, r.signal, r.good ? 1 : 0,
+        ...BAND_NAMES.map((name) => (r.bands ? r.bands[name] : '')),
+        r.index === null || r.index === undefined ? '' : Math.round(r.index * 10000) / 10000,
+        r.hidden ? 1 : 0,
+        r.backfilled ? 1 : 0,
+        (bySec.get(r.sec) || []).join(';')
+    ]);
+    return toCsv(STUDY_SECONDS_HEADER, rows);
+}
+
+export const STUDY_MARKERS_HEADER = [
+    'marker_no', 'second', 'phase', 'condition', 'phase_second', 'time', 'label', 'gap_seconds'
+];
+
+export function studyMarkersCsv(session) {
+    const rows = (session.markers || []).map((m) => [
+        m.no, m.sec, m.phase, m.cond || '', m.phaseSec, m.atIso, m.label,
+        Number.isFinite(m.gapSec) ? m.gapSec : ''
+    ]);
+    return toCsv(STUDY_MARKERS_HEADER, rows);
 }
 
 export function downloadCsv(name, text) {

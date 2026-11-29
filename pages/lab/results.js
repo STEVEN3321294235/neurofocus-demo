@@ -9,10 +9,13 @@
 
 import { t } from '../../app/i18n.js?v=2026-07-28-2';
 import { getState, resetFlowState, setState } from '../../app/state.js';
-import { getLastSession, listSessions } from './labStore.js?v=2026-07-28-2';
-import { summaryCsv, secondsCsv, trialsCsv, fileName, downloadCsv } from './labCsv.js?v=2026-07-28-2';
+import { getLastSession, listSessions, isStudySession } from './labStore.js?v=2026-07-28-2';
+import {
+    summaryCsv, secondsCsv, trialsCsv, fileName, downloadCsv, summaryPool,
+    studySummaryCsv, studySecondsCsv, studyMarkersCsv
+} from './labCsv.js?v=2026-07-28-2';
 import { conditionsForOrder } from './labAnalysis.js?v=2026-07-28-2';
-import { figuresHTML, mountFigures } from './charts.js?v=2026-07-28-2';
+import { figuresHTML, mountFigures, studyFiguresHTML, mountStudyFigures } from './charts.js?v=2026-07-28-2';
 import { backdropHTML, bindThemeToggle, rollLabel, startReveals, themeToggleHTML } from '../../components/motion.js?v=2026-07-28-2';
 
 function esc(value) {
@@ -59,13 +62,13 @@ function dirText(dir, tradeOff = false) {
 }
 
 // Two bars for one measure. `max` fixes the scale; `format` writes the number.
-function barPair({ label, on, off, max, format, hint = '' }) {
+function barPair({ label, on, off, max, format, hint = '', nameOf = condName }) {
     const bar = (cond, value) => {
         const has = Number.isFinite(value);
         const ratio = has && max > 0 ? Math.max(0, Math.min(1, value / max)) : 0;
         return `
             <div class="nb-bar" data-cond="${cond}">
-                <span class="nb-bar-name">${esc(condName(cond))}</span>
+                <span class="nb-bar-name">${esc(nameOf(cond))}</span>
                 <span class="nb-bar-track"><i class="nb-bar-fill" data-grow="${ratio.toFixed(4)}"></i></span>
                 <span class="nb-bar-value nb-mono" ${has ? `data-count="${value}" data-format="${format}"` : ''}>${has ? '0' : '—'}</span>
             </div>`;
@@ -152,7 +155,7 @@ function formatDate(iso) {
 }
 
 function renderHistory(sessions, currentId) {
-    const earlier = sessions.filter((s) => s.id !== currentId).slice(-8).reverse();
+    const earlier = sessions.filter((s) => s.id !== currentId && !isStudySession(s)).slice(-8).reverse();
     if (!earlier.length) return `<p class="nb-fine">${esc(t('labres_history_empty'))}</p>`;
     const rows = earlier.map((s) => `
         <tr>
@@ -226,6 +229,164 @@ function animateIn(root) {
     };
 }
 
+// =============================================================================
+// Study (continuous) tests: brainwaves and self-rating only
+// =============================================================================
+const studyName = (cond) => t(cond === 'on' ? 'lab_cond_on' : 'study_cond_off');
+
+export function buildStudyVerdict(cmp) {
+    if (!cmp || cmp.verdict === 'signal-invalid') return t('studyres_signal_invalid');
+    if (cmp.verdict !== 'clear') return t('studyres_same');
+    const n = Math.abs(cmp.signal.focusGap).toFixed(0);
+    return fill(t(cmp.signal.focusGap > 0 ? 'studyres_higher_away' : 'studyres_lower_away'), { n });
+}
+
+function renderStudyRows(session) {
+    const { on, off } = session.conditions;
+    const cmp = session.comparison;
+    const source = session.source;
+    const signalValid = cmp.signal.valid;
+    const hasBands = on.signal.hasBands && off.signal.hasBands;
+    const indexMax = Math.max(on.signal.indexMean || 0, off.signal.indexMean || 0, 0.001);
+    const seconds = `<p class="nb-fine nb-mono-numbers">${esc(fill(t('studyres_good_seconds'), {
+        a: on.signal.goodSeconds, b: off.signal.goodSeconds, k: on.signal.neededSeconds, n: on.signal.seconds
+    }))}</p>`;
+    const signalBody = !signalValid
+        ? `<p class="nb-invalid" data-signal-invalid>${esc(t('studyres_signal_invalid_row'))}</p>${seconds}`
+        : `${barPair({ label: t('labres_focus'), on: on.signal.focusMean, off: off.signal.focusMean, max: 100, format: 'int', nameOf: studyName })}
+           ${source === 'eeg' && hasBands
+                ? barPair({ label: t('labres_index'), on: on.signal.indexMean, off: off.signal.indexMean, max: indexMax, format: 'index', nameOf: studyName })
+                : ''}
+           ${source === 'eeg' ? `<p class="nb-fine">${esc(hasBands ? t('labres_index_note') : t('labres_no_bands'))}</p>` : ''}
+           ${seconds}`;
+    return `
+        <section class="nb-row" data-row="signal" data-valid="${signalValid ? '1' : '0'}" data-reveal>
+            <header class="nb-row-head">
+                <h2><span class="nb-row-no nb-mono">1</span>${esc(t(`labres_row_signal_${source}`))}</h2>
+                ${signalValid ? `<span class="nb-row-dir" data-dir="${cmp.signal.dir}">${esc(dirText(cmp.signal.dir))}</span>` : ''}
+            </header>
+            ${signalBody}
+        </section>
+        <section class="nb-row" data-row="self" data-reveal style="--d:80ms">
+            <header class="nb-row-head">
+                <h2><span class="nb-row-no nb-mono">2</span>${esc(t('labres_row_self'))}</h2>
+                <span class="nb-row-dir" data-dir="${cmp.rating.dir}">${esc(dirText(cmp.rating.dir))}</span>
+            </header>
+            ${barPair({ label: t('labres_rating'), on: on.rating, off: off.rating, max: 10, format: 'int', hint: t('labres_unit_of_10'), nameOf: studyName })}
+        </section>`;
+}
+
+function renderStudyAgreement(cmp) {
+    const text = cmp.compared < 2
+        ? t('studyres_rating_only')
+        : t(cmp.agree ? 'labres_agree_2' : 'labres_disagree_2');
+    return `<div class="nb-agree" data-agree="${cmp.agree ? '1' : '0'}" data-reveal><strong>${esc(text)}</strong></div>`;
+}
+
+function renderStudyMarkers(session) {
+    const list = (session.markers || []).filter((m) => m.label !== 'resumed');
+    const count = (label) => list.filter((m) => m.label === label).length;
+    const parts = ['looked_at_phone', 'someone_entered', 'other', 'unlabelled']
+        .filter((label) => count(label) > 0)
+        .map((label) => `${t(`study_marker_${label}`)} ${count(label)}`);
+    const recovered = (session.recovered || []).length;
+    return `
+        <p class="nb-fine nb-mono-numbers" data-markers="${list.length}">
+            ${esc(fill(t('studyres_markers'), { n: list.length }))}${parts.length ? `：${esc(parts.join('、'))}` : ''}
+            ${recovered ? `<br>${esc(fill(t('studyres_recovered'), { n: recovered }))}` : ''}
+        </p>`;
+}
+
+function renderStudyHistory(sessions, currentId) {
+    const earlier = sessions.filter((s) => s.id !== currentId && isStudySession(s) && !s.dev).slice(-8).reverse();
+    if (!earlier.length) return `<p class="nb-fine">${esc(t('labres_history_empty'))}</p>`;
+    const num = (v) => (Number.isFinite(v) ? Math.round(v) : '—');
+    const rows = earlier.map((s) => `
+        <tr>
+            <td class="nb-mono">${esc(formatDate(s.startedAt))}</td>
+            <td class="nb-mono">${num(s.conditions.on.signal.focusMean)} → ${num(s.conditions.off.signal.focusMean)}</td>
+            <td class="nb-mono">${num(s.conditions.on.rating)} → ${num(s.conditions.off.rating)}</td>
+            <td>${esc(s.comparison.signal.valid ? dirText(s.comparison.signal.dir) : t('studyres_history_no_signal'))}</td>
+        </tr>`).join('');
+    return `
+        <div class="nb-table-wrap">
+            <table class="nb-table">
+                <thead><tr>
+                    <th>${esc(t('labres_history_date'))}</th>
+                    <th>${esc(t('labres_focus'))}</th>
+                    <th>${esc(t('labres_rating'))}</th>
+                    <th>${esc(t('labres_history_result'))}</th>
+                </tr></thead>
+                <tbody>${rows}</tbody>
+            </table>
+        </div>
+        <p class="nb-fine"><span class="nb-swatch" data-cond="on"></span>${esc(studyName('on'))} → <span class="nb-swatch" data-cond="off"></span>${esc(studyName('off'))}</p>`;
+}
+
+function renderStudyPage(session, state) {
+    const [first, second] = conditionsForOrder(session.order);
+    const rehearsal = session.source !== 'eeg';
+    return `
+        <main class="page page-lab-results nb-page" data-session="${esc(session.id)}" data-source="${esc(session.source)}" data-measure="continuous">
+            ${backdropHTML()}
+            <section class="nb-shell">
+                <header class="nb-top" data-reveal>
+                    <span class="nb-brand">NeuroFocus</span>
+                    <span class="nb-top-actions">
+                        <span class="nb-top-meta nb-mono">${esc(session.user)} · ${esc(formatDate(session.startedAt))}</span>
+                        ${themeToggleHTML(t)}
+                    </span>
+                </header>
+
+                <p class="nb-eyebrow" data-reveal>${esc(t('studyres_title'))}</p>
+                <h1 class="nb-question" data-reveal style="--d:60ms">${esc(t('lab_question'))}</h1>
+                <p class="nb-verdict" data-verdict="${esc(session.comparison.verdict)}" data-split="150">${esc(buildStudyVerdict(session.comparison))}</p>
+                <p class="nb-two-metrics" data-two-metrics data-reveal style="--d:400ms">${esc(t('studyres_two_metrics'))}</p>
+                <p class="nb-fine nb-note" data-reveal style="--d:500ms">${esc(t('studyres_note'))}</p>
+                ${session.dev ? `<p class="nb-rehearsal" data-dev-run>${esc(t('labres_dev_run'))}</p>` : ''}
+                ${rehearsal ? `<p class="nb-rehearsal" data-rehearsal>${esc(t('labres_rehearsal'))}</p>` : ''}
+
+                <div class="nb-legend" data-reveal>
+                    <span><i class="nb-swatch" data-cond="on"></i>${esc(studyName('on'))}</span>
+                    <span><i class="nb-swatch" data-cond="off"></i>${esc(studyName('off'))}</span>
+                </div>
+
+                <div class="nb-rows">${renderStudyRows(session)}</div>
+
+                ${renderStudyAgreement(session.comparison)}
+                ${renderStudyMarkers(session)}
+
+                <section class="nb-section-head" data-reveal>
+                    <p class="nb-eyebrow">${esc(t('labres_figures_title'))}</p>
+                    <h2>${esc(t('labres_figures_lead'))}</h2>
+                </section>
+                ${studyFiguresHTML(session, t)}
+
+                <p class="nb-fine" data-order="${esc(session.order)}">${esc(fill(t('labres_order'), { a: studyName(first), b: studyName(second) }))}</p>
+
+                <section class="nb-block" data-reveal>
+                    <h2>${esc(t('labres_export_title'))}</h2>
+                    <p class="nb-fine">${esc(t('labres_export_lead'))}</p>
+                    <div class="nb-actions">
+                        <button type="button" class="nb-btn" data-export="study-summary">${esc(t('labres_export_summary'))}</button>
+                        <button type="button" class="nb-btn" data-export="study-seconds">${esc(t('labres_export_seconds'))}</button>
+                        <button type="button" class="nb-btn" data-export="study-markers">${esc(t('study_export_markers'))}</button>
+                    </div>
+                </section>
+
+                <section class="nb-block" data-reveal>
+                    <h2>${esc(t('labres_history_title'))}</h2>
+                    ${renderStudyHistory(listSessions(state.currentUser), session.id)}
+                </section>
+
+                <div class="nb-actions nb-actions-end">
+                    <button type="button" class="nb-btn nb-btn-primary" data-lab-again>${rollLabel(esc(t('labres_again')))}</button>
+                    <button type="button" class="nb-btn" data-lab-home>${rollLabel(esc(t('back_home')))}</button>
+                </div>
+            </section>
+        </main>`;
+}
+
 let stopAnimation = () => {};
 
 export default {
@@ -250,6 +411,7 @@ export default {
                     </section>
                 </main>`;
         }
+        if (isStudySession(session)) return renderStudyPage(session, state);
         const [first, second] = conditionsForOrder(session.order);
         const rehearsal = session.source !== 'eeg';
         return `
@@ -271,6 +433,7 @@ export default {
                     ${session.comparison.verdict === 'clear' && session.comparison.task.rightGap !== 0
                         ? `<p class="nb-fine">${esc(fill(t('labres_base_note'), { n: session.comparison.task.sameBase }))}</p>`
                         : ''}
+                    ${session.dev ? `<p class="nb-rehearsal" data-dev-run>${esc(t('labres_dev_run'))}</p>` : ''}
                     ${rehearsal ? `<p class="nb-rehearsal" data-rehearsal>${esc(t('labres_rehearsal'))}</p>` : ''}
 
                     <div class="nb-legend" data-reveal>
@@ -320,7 +483,9 @@ export default {
 
         const stopBars = animateIn(root);
         const stopReveals = startReveals(root);
-        const stopFigures = session ? mountFigures(root, session, t) : () => {};
+        const stopFigures = !session
+            ? () => {}
+            : (isStudySession(session) ? mountStudyFigures(root, session, t) : mountFigures(root, session, t));
         stopAnimation = () => { stopBars(); stopReveals(); stopFigures(); };
         bindThemeToggle(root, () => router.refresh());
 
@@ -329,9 +494,17 @@ export default {
             button.addEventListener('click', () => {
                 if (!session) return;
                 const kind = button.dataset.export;
-                if (kind === 'summary') {
-                    // One row per test, for every test this account has done.
-                    downloadCsv(fileName(session, 'summary'), summaryCsv(listSessions(state.currentUser)));
+                // Summary: one row per test of the same kind this account has
+                // done (test runs never mix with real tests).
+                const pool = () => summaryPool(listSessions(state.currentUser), session);
+                if (kind === 'study-summary') {
+                    downloadCsv(fileName(session, kind), studySummaryCsv(pool()));
+                } else if (kind === 'study-seconds') {
+                    downloadCsv(fileName(session, kind), studySecondsCsv(session));
+                } else if (kind === 'study-markers') {
+                    downloadCsv(fileName(session, kind), studyMarkersCsv(session));
+                } else if (kind === 'summary') {
+                    downloadCsv(fileName(session, 'summary'), summaryCsv(pool()));
                 } else if (kind === 'seconds') {
                     downloadCsv(fileName(session, 'seconds'), secondsCsv(session));
                 } else {

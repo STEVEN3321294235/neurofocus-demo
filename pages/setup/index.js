@@ -3,7 +3,9 @@ import { getState, setState } from '../../app/state.js';
 import { activateEEGMode, activateSimulationMode, disposeMode, isEegStation, syncRuntimeState } from '../../services/eegBridgeService.js?v=2026-07-28-2';
 import { attachCameraPreview, detachCameraPreview, requestCameraPreview, stopCameraPreview } from '../../services/focusInputService.js?v=2026-07-28-2';
 import { resetAllData, deleteAccountData } from '../../services/storageService.js';
-import { clearLabData } from '../lab/labStore.js?v=2026-07-28-2';
+import { clearLabData, readAutosave, clearAutosave } from '../lab/labStore.js?v=2026-07-28-2';
+import { conditionsForOrder } from '../lab/labAnalysis.js?v=2026-07-28-2';
+import { fileName, downloadCsv, studySecondsCsv, studyMarkersCsv } from '../lab/labCsv.js?v=2026-07-28-2';
 import { backdropHTML, bindThemeToggle, startReveals, themeToggleHTML } from '../../components/motion.js?v=2026-07-28-2';
 
 // Experiment mode (TALE 2026): 'lab' = full test, 'quick' = one-minute try-out.
@@ -11,6 +13,118 @@ import { backdropHTML, bindThemeToggle, startReveals, themeToggleHTML } from '..
 // settled they go straight into the test.
 function isLabFlow(state = getState()) {
     return state.testMode === 'lab' || state.testMode === 'quick';
+}
+
+// ---- Experiment: how each condition is measured ------------------------------
+// 'stroop' (colour-word questions, 90 s each) stays the default, so the
+// colour-word test is entered with exactly the same clicks as before.
+// 'continuous' = studying: each condition lasts the set number of minutes.
+const STUDY_PREFS_KEY = 'nf_lab_study_prefs_v1';
+const COND_MIN_RANGE = [1, 60];
+const SWITCH_MIN_RANGE = [1, 30];
+let studyPrefsApplied = false;
+// After a crash or reload the unfinished study test is offered once per page
+// load by jumping straight to the experiment step; later visits only show it
+// there, so the other modes stay reachable.
+let resumeOffered = false;
+
+function clampInt(value, [lo, hi], fallback) {
+    const n = Math.round(Number(value));
+    return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : fallback;
+}
+
+function applyStudyPrefs() {
+    if (studyPrefsApplied) return;
+    studyPrefsApplied = true;
+    try {
+        const prefs = JSON.parse(localStorage.getItem(STUDY_PREFS_KEY) || 'null');
+        if (prefs) {
+            setState({
+                labCondMin: clampInt(prefs.condMin, COND_MIN_RANGE, 15),
+                labSwitchMin: clampInt(prefs.switchMin, SWITCH_MIN_RANGE, 5)
+            });
+        }
+    } catch (e) { /* defaults stay */ }
+}
+
+function saveStudyPrefs(state = getState()) {
+    try {
+        localStorage.setItem(STUDY_PREFS_KEY, JSON.stringify({ condMin: state.labCondMin, switchMin: state.labSwitchMin }));
+    } catch (e) { /* best-effort */ }
+}
+
+function isStudyChoice(state = getState()) {
+    return state.testMode === 'lab' && state.labMeasure === 'continuous';
+}
+
+function renderMeasurePicker(state) {
+    const study = isStudyChoice(state);
+    const option = (value, title, desc) => `
+        <button type="button" class="lab-measure-opt" role="radio" data-measure="${value}"
+            aria-checked="${(value === 'continuous') === study ? 'true' : 'false'}">
+            <strong>${title}</strong>
+            <span>${desc}</span>
+        </button>`;
+    return `
+        <div class="lab-measure" data-lab-measure-picker>
+            <span class="lab-measure-title" id="lab-measure-title">${t('setup_measure_title')}</span>
+            <div class="lab-measure-options" role="radiogroup" aria-labelledby="lab-measure-title">
+                ${option('stroop', t('setup_measure_stroop'), t('setup_measure_stroop_desc'))}
+                ${option('continuous', t('setup_measure_study'), t('setup_measure_study_desc'))}
+            </div>
+            <div class="lab-measure-times" data-measure-times ${study ? '' : 'hidden'}>
+                <label class="lab-measure-field">
+                    <span>${t('setup_measure_cond_len')}</span>
+                    <input type="number" inputmode="numeric" min="${COND_MIN_RANGE[0]}" max="${COND_MIN_RANGE[1]}" step="1" value="${state.labCondMin}" data-cond-min>
+                    <span>${t('setup_measure_unit_min')}</span>
+                </label>
+                <label class="lab-measure-field">
+                    <span>${t('setup_measure_switch_len')}</span>
+                    <input type="number" inputmode="numeric" min="${SWITCH_MIN_RANGE[0]}" max="${SWITCH_MIN_RANGE[1]}" step="1" value="${state.labSwitchMin}" data-switch-min>
+                    <span>${t('setup_measure_unit_min')}</span>
+                </label>
+            </div>
+        </div>`;
+}
+
+// "Carry on" banner for a study test that a crash or reload interrupted.
+function describeResume(snap) {
+    const [first, second] = conditionsForOrder(snap.order);
+    const condLabel = (cond) => t(cond === 'on' ? 'lab_cond_on' : 'study_cond_off');
+    const clock = (secs) => `${String(Math.floor(secs / 60)).padStart(2, '0')}:${String(secs % 60).padStart(2, '0')}`;
+    const done = (phase, cond) => (snap.seconds || []).filter((r) => r.phase === phase && (!cond || r.cond === cond)).length;
+    const step = snap.step;
+    let where;
+    if (step === 'cond1' || step === 'cond2') {
+        const cond = step === 'cond1' ? first : second;
+        where = t('setup_resume_at_study')
+            .replace('{r}', t(step === 'cond1' ? 'study_round_1' : 'study_round_2'))
+            .replace('{c}', condLabel(cond))
+            .replace('{t}', clock(done('test', cond)));
+    } else {
+        where = t(`setup_resume_at_${step}`);
+    }
+    const minutes = Math.max(0, Math.round((Date.now() - snap.savedAt) / 60000));
+    return t('setup_resume_desc').replace('{w}', where).replace('{n}', minutes);
+}
+
+function renderResumeBanner(state) {
+    if (state.testMode !== 'lab' || !state.currentUser) return '';
+    const snap = readAutosave(state.currentUser);
+    if (!snap) return '';
+    const chosen = Boolean(state.labResume);
+    const sourceName = t(snap.source === 'eeg' ? 'setup_mode_eeg' : (snap.source === 'camera' ? 'setup_mode_sim' : 'setup_mode_demo'));
+    return `
+        <div class="lab-resume" data-lab-resume data-chosen="${chosen ? '1' : '0'}">
+            <strong>${t('setup_resume_title')}</strong>
+            <span>${describeResume(snap)}</span>
+            ${chosen
+                ? `<span class="lab-resume-next">${t('setup_resume_pick_source').replace('{x}', sourceName)}</span>`
+                : `<div class="lab-resume-actions">
+                    <button type="button" class="primary-btn" data-resume-go>${t('setup_resume_go')}</button>
+                    <button type="button" class="secondary-btn" data-resume-drop>${t('setup_resume_drop')}</button>
+                </div>`}
+        </div>`;
 }
 
 // Study Mode is live (D3 complete, 2026-07-16). The card is fully enterable;
@@ -109,14 +223,21 @@ function renderDepthStep() {
     `;
 }
 
+function studyBriefDesc(state) {
+    return t('setup_study_desc')
+        .replace('{c}', state.labCondMin)
+        .replace('{s}', state.labSwitchMin);
+}
+
 function renderLabIntro(state) {
     const quick = state.testMode === 'quick';
+    const study = isStudyChoice(state);
     return `
         <div class="lab-brief" data-lab-brief="${quick ? 'quick' : 'full'}">
             <span class="lab-brief-kind">${t(quick ? 'setup_quick_title' : 'setup_lab_title')}</span>
             <span class="lab-brief-label">${t('setup_lab_question_label')}</span>
             <strong class="lab-brief-question">${t('lab_question')}</strong>
-            <span class="lab-brief-desc">${t(quick ? 'setup_quick_desc' : 'setup_lab_desc')}</span>
+            <span class="lab-brief-desc" data-lab-brief-desc>${quick ? t('setup_quick_desc') : (study ? studyBriefDesc(state) : t('setup_lab_desc'))}</span>
             ${quick ? `<span class="lab-brief-tag">${t('lab_demo_tag')}</span>` : ''}
         </div>
     `;
@@ -124,11 +245,15 @@ function renderLabIntro(state) {
 
 function renderModeStep(state = getState()) {
     const lab = isLabFlow(state);
+    const full = state.testMode === 'lab';
+    if (full) applyStudyPrefs();
     return `
         <div class="setup-card">
             ${lab ? renderLabIntro(state) : ''}
             <h2>${lab ? t('setup_lab_source_title') : t('setup_mode_title')}</h2>
             <p>${lab ? t('setup_lab_source_desc') : t('setup_mode_desc')}</p>
+            ${full ? renderResumeBanner(state) : ''}
+            ${full && !state.labResume ? renderMeasurePicker(state) : ''}
             <div class="setup-option-grid">
                 <button type="button" class="option-card option-danger" data-mode="eeg">
                     <strong>${t('setup_mode_eeg')}</strong>
@@ -391,6 +516,27 @@ export default {
             return;
         }
 
+        // An unfinished study test (crash / reload): go straight to the
+        // experiment step once, where the "carry on" banner is.
+        if (!resumeOffered && state.currentUser && state.testMode !== 'quick') {
+            resumeOffered = true;
+            if (readAutosave(state.currentUser) && !(state.testMode === 'lab' && state.setupStep === 'mode')) {
+                await disposeMode();
+                setState({
+                    testMode: 'lab',
+                    setupStep: 'mode',
+                    difficulty: 'lab',
+                    inputMode: 'idle',
+                    cameraConsent: 'unknown',
+                    focusSource: 'simulation-fallback',
+                    labMeasure: 'continuous',
+                    labResume: false
+                });
+                router.refresh();
+                return;
+            }
+        }
+
         // The click handlers below are attached only after the game engine has
         // loaded (the first visit can take a few seconds). Until then the
         // choices are held disabled, so an early click is never lost.
@@ -406,6 +552,62 @@ export default {
             focusSource: state.focusSource,
             cameraConsent: state.cameraConsent,
             testMode: state.testMode
+        });
+
+        // --- Experiment: measurement choice and study lengths ---
+        const picker = root.querySelector('[data-lab-measure-picker]');
+        if (picker) {
+            const times = picker.querySelector('[data-measure-times]');
+            const briefDesc = root.querySelector('[data-lab-brief-desc]');
+            const paintMeasure = () => {
+                const study = isStudyChoice();
+                picker.querySelectorAll('[data-measure]').forEach((b) => {
+                    b.setAttribute('aria-checked', String((b.dataset.measure === 'continuous') === study));
+                });
+                if (times) times.hidden = !study;
+                if (briefDesc) briefDesc.textContent = study ? studyBriefDesc(getState()) : t('setup_lab_desc');
+            };
+            picker.querySelectorAll('[data-measure]').forEach((b) => {
+                b.addEventListener('click', () => {
+                    setState({ labMeasure: b.dataset.measure === 'continuous' ? 'continuous' : 'stroop' });
+                    paintMeasure();
+                });
+            });
+            const bindLength = (selector, key, range, fallback) => {
+                const input = picker.querySelector(selector);
+                if (!input) return;
+                const commit = () => {
+                    const value = clampInt(input.value, range, fallback);
+                    setState({ [key]: value });
+                    saveStudyPrefs();
+                    paintMeasure();
+                    return value;
+                };
+                input.addEventListener('input', () => { if (input.value !== '') commit(); });
+                input.addEventListener('change', () => { input.value = String(commit()); });
+            };
+            bindLength('[data-cond-min]', 'labCondMin', COND_MIN_RANGE, 15);
+            bindLength('[data-switch-min]', 'labSwitchMin', SWITCH_MIN_RANGE, 5);
+        }
+
+        // --- Experiment: carry on / give up an unfinished study test ---
+        root.querySelector('[data-resume-go]')?.addEventListener('click', () => {
+            const snap = readAutosave(getState().currentUser);
+            if (!snap) { router.refresh(); return; }
+            setState({ labMeasure: 'continuous', labResume: true });
+            router.refresh();
+        });
+        root.querySelector('[data-resume-drop]')?.addEventListener('click', () => {
+            const snap = readAutosave(getState().currentUser);
+            if (snap && window.confirm(t('setup_resume_drop_confirm'))) {
+                // Keep what was collected: the per-second and marker files.
+                const partial = { ...snap, partial: true };
+                downloadCsv(fileName(partial, 'study-seconds'), studySecondsCsv(partial));
+                setTimeout(() => downloadCsv(fileName(partial, 'study-markers'), studyMarkersCsv(partial)), 400);
+                clearAutosave();
+                setState({ labResume: false });
+                router.refresh();
+            }
         });
 
         // --- Top-right settings menu: reset data / delete account ---
@@ -482,6 +684,7 @@ export default {
                         setupStep: 'test',
                         testMode: 'training',
                         difficulty: null,
+                        labResume: false,
                         inputMode: 'idle',
                         cameraConsent: 'unknown',
                         focusSource: 'simulation-fallback'

@@ -63,6 +63,16 @@ let latestEEG = { attention: 0, meditation: null, signal: null };
 // repeated one. Nothing in training / challenge / study reads these.
 let latestBands = null;
 let eegPacketSeq = 0;
+// Continuous (study) measurement: every headset reading with its arrival time
+// (performance.now), so the experiment can rebuild each second even while the
+// window is covered and timers are slowed. Readings arrive about once a
+// second, so 600 entries hold about ten minutes. Only the experiment reads it.
+const LAB_PACKET_LOG_LIMIT = 600;
+const labPacketLog = [];
+// Continuous measurement covers the scene with an opaque study screen; while
+// it is up there is nothing to draw, so the 3D render is skipped (saves the
+// laptop's GPU and keeps its fan quiet). Game logic keeps running.
+let labRenderPaused = false;
 
 function renderEegDualAxis() {
     const host = document.getElementById('eeg-dual-axis');
@@ -2385,7 +2395,7 @@ const gameLoop = new PrecisionLoop((deltaMs, totalTimeMs) => {
 
     // 3. Render
 
-    if (renderer && scene && camera) {
+    if (renderer && scene && camera && !labRenderPaused) {
         // L2+ bypasses the composer (bloom) without tearing it down, so
         // stepping back up is instant and allocation-free.
         if (composer && !qualityBloomBypassed) {
@@ -7117,6 +7127,8 @@ function animate() {
                         // with this reading (null from an older bridge).
                         latestBands = msg.bands && typeof msg.bands === 'object' ? msg.bands : null;
                         eegPacketSeq += 1;
+                        labPacketLog.push({ t: performance.now(), score: attention, signal, bands: latestBands });
+                        if (labPacketLog.length > LAB_PACKET_LOG_LIMIT) labPacketLog.splice(0, labPacketLog.length - LAB_PACKET_LOG_LIMIT);
                         renderSignalChip();
                         renderEegDualAxis();
 
@@ -7672,8 +7684,19 @@ function getLabSample() {
     return sample;
 }
 
+// Headset readings that arrived at or after `sinceMs` (performance.now ms),
+// oldest first. Copies, so the reader cannot change the log.
+function getLabPacketsSince(sinceMs = 0) {
+    return labPacketLog.filter((p) => p.t >= sinceMs).map((p) => ({ ...p }));
+}
+
+function setLabRenderPaused(paused) {
+    labRenderPaused = Boolean(paused);
+}
+
 function disposeGameSession() {
     activeGameSessionId += 1;
+    labRenderPaused = false;
     isGameActive = false;
     document.body.classList.remove('challenge-session');
     document.body.classList.remove('study-session');
@@ -7979,6 +8002,8 @@ export {
     setSettingsPause,
     getQualitySettings,
     getLabSample,
+    getLabPacketsSince,
+    setLabRenderPaused,
     switchLanguage,
     switchEnvironment,
     updateFocusFromEEG,

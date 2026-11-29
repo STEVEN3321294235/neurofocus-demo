@@ -11,6 +11,14 @@
 //                            -> test 2 (90 s) -> self-rating -> results page
 //   quick (testMode 'quick') check -> 20 s answering -> 20 s on the phone
 //                            -> one result card. Nothing is saved.
+//   study (testMode 'lab', measure 'continuous')
+//                            check -> quiet sitting 30 s -> study 1 (15 min)
+//                            -> self-rating -> switch (5 min) -> study 2
+//                            -> self-rating -> results page
+//                            No questions: the measures are the brainwave log
+//                            and the self-rating. Key M marks an event, the
+//                            test is saved every 10 s so a crash or reload can
+//                            carry on, and the screen is kept awake.
 //
 // Timing uses the wall clock (performance.now), not the game's own play
 // clock: a weak-signal pause in the runtime must not stretch one condition
@@ -24,9 +32,14 @@ import {
 } from './stroopBank.js?v=2026-07-28-2';
 import {
     LAB_RULES, bandIndex, isGoodSecond, summarizeTrials, summarizeSeconds,
-    compareConditions, summarizeQuick, conditionsForOrder
+    compareConditions, summarizeQuick, conditionsForOrder,
+    rowsFromPackets, minuteMeans, compareContinuous
 } from './labAnalysis.js?v=2026-07-28-2';
-import { newSessionId, peekOrder, commitOrder, saveSession } from './labStore.js?v=2026-07-28-2';
+import {
+    newSessionId, peekOrder, commitOrder, saveSession, getSession,
+    orderQueueKey, saveAutosave, clearAutosave
+} from './labStore.js?v=2026-07-28-2';
+import { fileName, downloadCsv, studySummaryCsv, studySecondsCsv, studyMarkersCsv } from './labCsv.js?v=2026-07-28-2';
 
 const CHECK_GOOD_SECONDS = 5;
 
@@ -57,8 +70,31 @@ function readFastFlag() {
     }
 }
 
-export function createLabController({ root, runtime, mode, user, lang, onFinish, onQuickAgain, onQuickFull, onHome }) {
+// Test run: ?fast=1 turns every minute into one second, for ANY input,
+// including the headband (so the whole chain can be checked with the test
+// headset). Read from the address only, never remembered, so a real test can
+// never be shortened by a setting left over. Results are tagged as a test run
+// and never count towards the order balance.
+function readDevFlag() {
+    try {
+        return new URLSearchParams(window.location.search).get('fast') === '1';
+    } catch (e) {
+        return false;
+    }
+}
+
+const MARKER_LABELS = { Digit1: 'looked_at_phone', Numpad1: 'looked_at_phone', Digit2: 'someone_entered', Numpad2: 'someone_entered', Digit3: 'other', Numpad3: 'other' };
+const MARKER_LABEL_MS = 4000;
+const AUTOSAVE_EVERY_MS = 10000;
+
+export function createLabController({
+    root, runtime, mode, user, lang, onFinish, onQuickAgain, onQuickFull, onHome,
+    measure = 'stroop', condSec = LAB_RULES.studySegmentMin * 60, switchSec = LAB_RULES.studySwitchMin * 60,
+    resume = null, onExit
+}) {
     const isQuick = mode === 'quick';
+    // Continuous measurement (studying) belongs to the full test only.
+    const isStudy = !isQuick && measure === 'continuous';
     const langCode = lang === 'en' ? 'en' : 'hk';
     let dead = false;
     let started = false;
@@ -83,13 +119,24 @@ export function createLabController({ root, runtime, mode, user, lang, onFinish,
     // ---- session facts ------------------------------------------------------
     let source = 'demo';
     let fast = false;
+    let dev = false;
     let scale = 1;
+    // Study only: build each second from the headset packets (see tickSampling).
+    let usePackets = false;
     const sec = (n) => (scale === 1 ? n : Math.max(2, Math.round(n * scale)));
     const seconds = [];       // one row per second, every stage
     const trials = [];        // one row per answered question, every stage
     let globalSec = 0;
     let sampling = null;      // the stage currently being logged
-    const startedAtIso = new Date().toISOString();
+    let startedAtIso = new Date().toISOString();
+    // Study only.
+    const markers = [];       // events marked with key M
+    const recovered = [];     // carried on after a crash / reload
+    const hiddenSpans = [];   // [from, to] performance.now ms while the page was hidden
+    let ratings = {};
+    let currentStep = '';
+    let finished = false;
+    let wakeStatus = 'off';
 
     // ---- layer skeleton -----------------------------------------------------
     root.innerHTML = `
@@ -103,6 +150,9 @@ export function createLabController({ root, runtime, mode, user, lang, onFinish,
         <div class="lab-line" data-lab-line hidden></div>
         <div class="lab-stage" data-lab-stage></div>
     `;
+    if (isStudy) {
+        root.insertAdjacentHTML('beforeend', '<div class="lab-marker-toast" data-marker-toast role="status" aria-live="polite" hidden></div>');
+    }
     const $ = (sel) => root.querySelector(sel);
     const stage = $('[data-lab-stage]');
     const strip = $('[data-lab-strip]');
@@ -145,7 +195,21 @@ export function createLabController({ root, runtime, mode, user, lang, onFinish,
     function pushRow(row) {
         globalSec += 1;
         sampling.count += 1;
-        seconds.push({ sec: globalSec, phase: sampling.phase, cond: sampling.cond, phaseSec: sampling.count, ...row });
+        // `base` is 0 except when a study stage carries on after a reload.
+        seconds.push({ sec: globalSec, phase: sampling.phase, cond: sampling.cond, phaseSec: sampling.base + sampling.count, ...row });
+    }
+
+    // Study + headband: rebuild seconds [from, to) of this stage from the
+    // packets the runtime kept. Packets keep their own arrival time, so a
+    // window that was covered (timers slowed to once a minute) loses nothing.
+    function pushPacketRows(from, to, backfilled) {
+        const packets = runtime.getLabPacketsSince(sampling.startedAt + from * 1000 - LAB_RULES.packetFreshMs - 1000);
+        rowsFromPackets(packets, sampling.startedAt, from, to, hiddenSpans)
+            .forEach((row) => pushRow({ ...row, backfilled }));
+    }
+
+    function isHiddenNow() {
+        return typeof document !== 'undefined' && document.visibilityState === 'hidden';
     }
 
     // Called often; writes exactly one row for each whole second that has
@@ -154,21 +218,52 @@ export function createLabController({ root, runtime, mode, user, lang, onFinish,
     function tickSampling() {
         if (!sampling) return;
         const due = Math.min(sampling.limit, Math.floor((performance.now() - sampling.startedAt) / 1000));
+        if (sampling.fromPackets) {
+            if (sampling.count < due) pushPacketRows(sampling.count, due, due - sampling.count > 1);
+            return;
+        }
+        if (isStudy) {
+            // Demo / camera input in a study test: polled as in the colour-word
+            // test, with the two extra study columns.
+            while (sampling.count < due) {
+                const isLatest = sampling.count === due - 1;
+                const row = isLatest ? readRow() : { score: null, focus: null, signal: null, good: false, bands: null, index: null };
+                pushRow({ ...row, hidden: isHiddenNow(), backfilled: !isLatest });
+            }
+            return;
+        }
         while (sampling.count < due) {
             const isLatest = sampling.count === due - 1;
             pushRow(isLatest ? readRow() : { score: null, focus: null, signal: null, good: false, bands: null, index: null });
         }
     }
 
-    function startSampling(phase, cond, limitSec) {
-        sampling = { phase, cond: cond || '', limit: limitSec, count: 0, startedAt: performance.now() };
+    function startSampling(phase, cond, limitSec, { base = 0 } = {}) {
+        sampling = {
+            phase, cond: cond || '', limit: limitSec, count: 0, startedAt: performance.now(),
+            base, fromPackets: usePackets
+        };
+        // Study, after a reload: a "resumed" marker on the first second logged.
+        if (isStudy && resumeGapSec !== null) {
+            markers.push({
+                no: markers.length + 1, sec: globalSec + 1, phase, cond: cond || '', phaseSec: base + 1,
+                atIso: new Date().toISOString(), label: 'resumed', gapSec: resumeGapSec
+            });
+            resumeGapSec = null;
+        }
     }
 
     function stopSampling() {
         if (!sampling) return;
         tickSampling();
         // The stage's own timer can fire a few ms early; top up to the full length.
-        while (sampling.count < sampling.limit) pushRow(readRow());
+        if (sampling.fromPackets) {
+            if (sampling.count < sampling.limit) pushPacketRows(sampling.count, sampling.limit, false);
+        } else if (isStudy) {
+            while (sampling.count < sampling.limit) pushRow({ ...readRow(), hidden: isHiddenNow(), backfilled: false });
+        } else {
+            while (sampling.count < sampling.limit) pushRow(readRow());
+        }
         sampling = null;
     }
 
@@ -311,19 +406,29 @@ export function createLabController({ root, runtime, mode, user, lang, onFinish,
     }
 
     function placeText(cond) {
+        if (isStudy) return cond === 'on' ? t('lab_place_on') : t('study_place_off');
         return cond === 'on' ? t('lab_place_on') : t('lab_place_off');
     }
 
+    // "Test 1 / Test 2" in the colour-word test, "Part 1 / Part 2" when studying.
+    function roundName(round) {
+        if (isStudy) return t(round === 1 ? 'study_round_1' : 'study_round_2');
+        return t(round === 1 ? 'lab_round_1' : 'lab_round_2');
+    }
+
     function condName(cond) {
+        if (isStudy) return cond === 'on' ? t('lab_cond_on') : t('study_cond_off');
         return cond === 'on' ? t('lab_cond_on') : t('lab_cond_off');
     }
 
-    function stageSwitch(cond) {
+    // Study: `totalSec` is the switch time set in Setup, shown as mm:ss, and
+    // `base` carries on a switch that a reload interrupted.
+    function stageSwitch(cond, { totalSec = null, base = 0 } = {}) {
         return new Promise((resolve) => {
-            const total = sec(LAB_RULES.switchSec);
+            const total = totalSec === null ? sec(LAB_RULES.switchSec) : Math.max(1, totalSec - base);
             setStage(`
                 <section class="lab-card" data-stage="switch" data-cond="${cond}">
-                    <p class="lab-eyebrow">${esc(t('lab_round_2'))}</p>
+                    <p class="lab-eyebrow">${esc(roundName(2))}</p>
                     <h2>${esc(t('lab_switch_title'))}</h2>
                     <p class="lab-cond-name"><span class="lab-cond-dot"></span>${esc(condName(cond))}</p>
                     <p class="lab-place">${esc(placeText(cond))}</p>
@@ -336,11 +441,13 @@ export function createLabController({ root, runtime, mode, user, lang, onFinish,
             const statusEl = stage.querySelector('[data-switch-status]');
             const goBtn = stage.querySelector('[data-switch-go]');
             const startedAt = performance.now();
-            startSampling('switch', '', total);
+            startSampling('switch', '', total, { base });
             const paint = () => {
                 const left = Math.ceil((total * 1000 - (performance.now() - startedAt)) / 1000);
                 if (left > 0) {
-                    statusEl.textContent = fill(t('lab_switch_wait'), { s: left });
+                    statusEl.textContent = totalSec === null
+                        ? fill(t('lab_switch_wait'), { s: left })
+                        : fill(t('study_switch_wait'), { t: clock(left * 1000) });
                 } else {
                     statusEl.textContent = t('lab_switch_ready');
                     goBtn.disabled = false;
@@ -365,7 +472,7 @@ export function createLabController({ root, runtime, mode, user, lang, onFinish,
             )).join('');
             setStage(`
                 <section class="lab-card" data-stage="rate">
-                    <p class="lab-eyebrow">${esc(t(round === 1 ? 'lab_round_1' : 'lab_round_2'))}</p>
+                    <p class="lab-eyebrow">${esc(roundName(round))}</p>
                     <h2>${esc(t('lab_rate_title'))}</h2>
                     <div class="lab-rate-row">${buttons}</div>
                     <div class="lab-rate-ends"><span>${esc(t('lab_rate_low'))}</span><span>${esc(t('lab_rate_high'))}</span></div>
@@ -644,8 +751,11 @@ export function createLabController({ root, runtime, mode, user, lang, onFinish,
             seconds,
             trials
         };
+        if (dev) record.dev = true;
         saveSession(record);
-        commitOrder(source, order);
+        // Shortened runs (?labfast=1 rehearsal, ?fast=1 test run) never use up
+        // an order: the 2:2 balance counts real-length tests only.
+        if (!fast) commitOrder(source, order);
         if (typeof onFinish === 'function') onFinish(record.id);
     }
 
@@ -717,29 +827,445 @@ export function createLabController({ root, runtime, mode, user, lang, onFinish,
         stage.querySelector('[data-quick-home]').addEventListener('click', () => onHome?.());
     }
 
+    // =========================================================================
+    // Continuous measurement (studying)
+    // =========================================================================
+    let study = null;          // { order, first, second, segSec, swSec, binSec }
+    let resumeGapSec = null;   // set when carrying on after a reload
+    let pendingMarker = null;  // { marker, until } while 1 / 2 / 3 can still label it
+    let toastTimer = null;
+    let wakeLock = null;
+
+    function lengthText(totalSec) {
+        if (totalSec < 60 || totalSec % 60 !== 0) {
+            return totalSec < 60
+                ? t('setup_unit_seconds').replace('{n}', totalSec)
+                : t('setup_unit_min_sec').replace('{m}', Math.floor(totalSec / 60)).replace('{s}', totalSec % 60);
+        }
+        return t('setup_unit_minutes').replace('{n}', totalSec / 60);
+    }
+
+    // ---- screen stays on ------------------------------------------------------
+    async function keepAwake() {
+        if (!isStudy || dead || finished || wakeLock) return;
+        if (!('wakeLock' in navigator)) { wakeStatus = 'unsupported'; return; }
+        try {
+            const lock = await navigator.wakeLock.request('screen');
+            if (dead || finished) { lock.release().catch(() => {}); return; }
+            wakeLock = lock;
+            wakeStatus = 'on';
+            lock.addEventListener('release', () => { if (wakeLock === lock) wakeLock = null; });
+        } catch (e) {
+            wakeStatus = 'denied';
+        }
+    }
+
+    function releaseAwake() {
+        const lock = wakeLock;
+        wakeLock = null;
+        if (lock) lock.release().catch(() => {});
+    }
+
+    // ---- saved every 10 s, so a crash or reload can carry on -----------------
+    function autosave() {
+        if (!isStudy || dead || finished || !currentStep || !study) return;
+        if (sampling) tickSampling();
+        const ok = saveAutosave({
+            v: 1, user, measure: 'continuous', source, order: study.order,
+            fast, dev, scale, condSec: study.segSec, switchSec: study.swSec, lang: langCode,
+            startedAt: startedAtIso, step: currentStep, ratings, seconds, markers, recovered, wakeStatus
+        });
+        root.querySelectorAll('[data-save-warn]').forEach((el) => { el.hidden = ok; });
+    }
+
+    // ---- event markers: key M, then 1 / 2 / 3 within 4 s ----------------------
+    function showToast(title, detail, ms) {
+        const el = root.querySelector('[data-marker-toast]');
+        if (!el) return;
+        el.innerHTML = `<strong>${esc(title)}</strong>${detail ? `<span>${esc(detail)}</span>` : ''}`;
+        el.hidden = false;
+        if (toastTimer) cancel(toastTimer);
+        toastTimer = later(() => { el.hidden = true; toastTimer = null; }, ms);
+    }
+
+    function addMarker() {
+        if (!sampling) return;
+        // The second now running (logged rows can lag a little behind it).
+        const k = Math.max(0, Math.min(sampling.limit - 1, Math.floor((performance.now() - sampling.startedAt) / 1000)));
+        const marker = {
+            no: markers.length + 1,
+            sec: globalSec + (k - sampling.count) + 1,
+            phase: sampling.phase,
+            cond: sampling.cond,
+            phaseSec: sampling.base + k + 1,
+            atIso: new Date().toISOString(),
+            label: 'unlabelled'
+        };
+        markers.push(marker);
+        pendingMarker = { marker, until: performance.now() + MARKER_LABEL_MS };
+        showToast(fill(t('study_marker_saved'), { n: marker.no }), t('study_marker_keys'), MARKER_LABEL_MS);
+        autosave();
+    }
+
+    function labelMarker(code) {
+        const { marker } = pendingMarker;
+        pendingMarker = null;
+        marker.label = MARKER_LABELS[code];
+        showToast(fill(t('study_marker_labelled'), { n: marker.no, l: t(`study_marker_${marker.label}`) }), '', 1600);
+        autosave();
+    }
+
+    function onStudyKey(event) {
+        if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+        // event.code, not event.key, so a Chinese input method cannot swallow it.
+        if (event.code === 'KeyM') {
+            if (!sampling || finished) return;
+            event.preventDefault();
+            addMarker();
+            return;
+        }
+        if (pendingMarker && MARKER_LABELS[event.code]) {
+            if (performance.now() > pendingMarker.until) { pendingMarker = null; return; }
+            event.preventDefault();
+            labelMarker(event.code);
+        }
+    }
+
+    function onVisibility() {
+        const now = performance.now();
+        if (document.visibilityState === 'hidden') {
+            hiddenSpans.push([now, null]);
+            autosave();
+        } else {
+            const last = hiddenSpans[hiddenSpans.length - 1];
+            if (last && last[1] === null) last[1] = now;
+            tickSampling();
+            keepAwake();
+        }
+    }
+
+    function onPageHide() {
+        autosave();
+    }
+
+    // ---- the study screen: time left and a small signal light only ------------
+    function lightOf(s) {
+        if (s.source === 'eeg') {
+            if (s.signal === null || !s.fresh || s.signal < 30) return 'bad';
+            if (s.signal < LAB_RULES.goodSignal || !(s.score > 0)) return 'weak';
+            return 'good';
+        }
+        if (s.source === 'camera') return s.hasFace === false ? 'bad' : 'good';
+        return 'good';
+    }
+
+    function stageStudy({ cond, round, base = 0 }) {
+        return new Promise((resolve) => {
+            const total = Math.max(1, study.segSec - base);
+            setStage(`
+                <section class="lab-study" data-stage="study" data-cond="${cond}" data-round="${round}">
+                    <div class="lab-study-main">
+                        <p class="lab-eyebrow">${esc(roundName(round))}</p>
+                        <p class="lab-cond-name"><span class="lab-cond-dot"></span>${esc(condName(cond))}</p>
+                        <div class="lab-study-time lab-mono" data-study-time>${clock(total * 1000)}</div>
+                        <p class="lab-study-label">${esc(t('study_time_left'))}</p>
+                    </div>
+                    <div class="lab-study-foot">
+                        <span class="lab-light" data-light data-tone="good"><i aria-hidden="true"></i><span data-light-text>${esc(t('study_light_good'))}</span></span>
+                        <span class="lab-study-hint"><kbd>M</kbd>${esc(t('study_marker_hint'))}</span>
+                        <span class="lab-save-warn" data-save-warn hidden>${esc(t('study_save_failed'))}</span>
+                        <button type="button" class="lab-btn lab-btn-quiet" data-study-exit>${esc(t('study_exit'))}</button>
+                    </div>
+                </section>
+            `);
+            document.body.classList.add('lab-study');
+            if (typeof runtime.setLabRenderPaused === 'function') runtime.setLabRenderPaused(true);
+            const timeEl = stage.querySelector('[data-study-time]');
+            const lightEl = stage.querySelector('[data-light]');
+            const lightText = stage.querySelector('[data-light-text]');
+            startSampling('test', cond, total, { base });
+            const startedAt = sampling.startedAt;
+            const paint = () => {
+                timeEl.textContent = clock(Math.max(0, total * 1000 - (performance.now() - startedAt)));
+                const tone = lightOf(runtime.getLabSample());
+                if (lightEl.dataset.tone !== tone) {
+                    lightEl.dataset.tone = tone;
+                    lightText.textContent = t(`study_light_${tone}`);
+                }
+            };
+            paint();
+            const stopPaint = every(paint, 500);
+            stage.querySelector('[data-study-exit]').addEventListener('click', () => {
+                if (!window.confirm(t('study_exit_confirm'))) return;
+                autosave();
+                onExit?.();
+            });
+            later(() => {
+                stopPaint();
+                stopSampling();
+                document.body.classList.remove('lab-study');
+                if (typeof runtime.setLabRenderPaused === 'function') runtime.setLabRenderPaused(false);
+                resolve();
+            }, total * 1000);
+        });
+    }
+
+    function studyIntroCard() {
+        const restSec = sec(LAB_RULES.restSec);
+        const total = restSec + study.segSec * 2 + study.swSec;
+        const steps = [
+            fill(t('study_step_rest'), { t: lengthText(restSec) }),
+            fill(t('study_step_cond1'), { t: lengthText(study.segSec) }),
+            t('study_step_rate'),
+            fill(t('study_step_switch'), { t: lengthText(study.swSec) }),
+            fill(t('study_step_cond2'), { t: lengthText(study.segSec) }),
+            t('study_step_rate')
+        ];
+        return stageCard({
+            name: 'study-intro',
+            eyebrow: t('study_title'),
+            title: t('lab_question'),
+            body: `
+                <p class="lab-lead">${esc(t('study_intro_lead'))}</p>
+                <ol class="lab-steps">${steps.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>
+                <p class="lab-fine lab-mono-numbers">${esc(fill(t('study_intro_total'), { t: lengthText(Math.round(total / 60) * 60 || total) }))}</p>
+                <p class="lab-fine"><kbd>M</kbd> ${esc(t('study_marker_intro'))}</p>
+                <p class="lab-fine">${esc(t('study_keep_front'))}</p>
+                <p class="lab-fine" data-wake="${wakeStatus}">${esc(t(wakeStatus === 'on' ? 'study_wake_on' : 'study_wake_off'))}</p>
+            `,
+            button: t('lab_start')
+        });
+    }
+
+    // Storage full: drop the in-progress copy (the largest item) and try again.
+    function persist(record) {
+        saveSession(record);
+        const stored = getSession(record.id, user);
+        if (stored && Array.isArray(stored.seconds)) return true;
+        clearAutosave();
+        saveSession(record);
+        const again = getSession(record.id, user);
+        return Boolean(again && Array.isArray(again.seconds));
+    }
+
+    // Last resort when the browser would not keep the result: hand over the files.
+    function showRescue(record) {
+        setStage(`
+            <section class="lab-card" data-stage="study-rescue">
+                <h2>${esc(t('study_rescue_title'))}</h2>
+                <p class="lab-lead">${esc(t('study_rescue_lead'))}</p>
+                <div class="lab-actions">
+                    <button type="button" class="lab-btn lab-btn-primary" data-rescue="study-summary">${esc(t('labres_export_summary'))}</button>
+                    <button type="button" class="lab-btn" data-rescue="study-seconds">${esc(t('labres_export_seconds'))}</button>
+                    <button type="button" class="lab-btn" data-rescue="study-markers">${esc(t('study_export_markers'))}</button>
+                </div>
+            </section>
+        `);
+        const makers = { 'study-summary': () => studySummaryCsv([record]), 'study-seconds': () => studySecondsCsv(record), 'study-markers': () => studyMarkersCsv(record) };
+        stage.querySelectorAll('[data-rescue]').forEach((btn) => btn.addEventListener('click', () => {
+            const kind = btn.dataset.rescue;
+            downloadCsv(fileName(record, kind), makers[kind]());
+        }));
+    }
+
+    async function runContinuous() {
+        const snap = resume && resume.source === source ? resume : null;
+        if (resume && !snap) {
+            await stageCard({
+                name: 'resume-mismatch',
+                title: t('study_resume_mismatch_title'),
+                body: `<p class="lab-lead">${esc(t('study_resume_mismatch'))}</p>`,
+                button: t('back_home')
+            });
+            onExit?.();
+            return;
+        }
+        const order = snap ? snap.order : peekOrder(orderQueueKey(source, 'continuous'));
+        const [first, second] = conditionsForOrder(order);
+        study = {
+            order, first, second,
+            segSec: snap ? snap.condSec : sec(condSec),
+            swSec: snap ? snap.switchSec : sec(switchSec),
+            binSec: scale === 1 ? 60 : Math.max(1, Math.round(60 * scale))
+        };
+        const STEPS = ['rest', 'cond1', 'rate1', 'switch', 'cond2', 'rate2'];
+        let from = 0;
+
+        await keepAwake();
+        await stageCheck();
+
+        if (snap) {
+            startedAtIso = snap.startedAt;
+            from = Math.max(0, STEPS.indexOf(snap.step));
+            // An interrupted quiet sitting is simply done again.
+            const keepRows = snap.step === 'rest' ? [] : snap.seconds;
+            seconds.push(...keepRows);
+            const lastSec = seconds.length ? seconds[seconds.length - 1].sec : 0;
+            globalSec = lastSec;
+            markers.push(...(snap.markers || []).filter((m) => m.sec <= lastSec));
+            recovered.push(...(snap.recovered || []));
+            ratings = { ...(snap.ratings || {}) };
+            resumeGapSec = Math.max(0, Math.round((Date.now() - snap.savedAt) / 1000));
+            recovered.push({ step: snap.step, gapSec: resumeGapSec, atIso: new Date().toISOString() });
+            const resumeStep = STEPS[from];
+            const doneIn = (phase, cond) => seconds.filter((r) => r.phase === phase && (cond === null || r.cond === cond)).length;
+            let detail = '';
+            if (resumeStep === 'cond1' || resumeStep === 'cond2') {
+                const cond = resumeStep === 'cond1' ? first : second;
+                detail = fill(t('study_resume_left'), {
+                    r: roundName(resumeStep === 'cond1' ? 1 : 2),
+                    c: condName(cond),
+                    t: clock((study.segSec - doneIn('test', cond)) * 1000)
+                });
+            }
+            await stageCard({
+                name: 'study-resume',
+                eyebrow: t('study_title'),
+                title: t('study_resume_title'),
+                body: `${detail ? `<p class="lab-lead lab-mono-numbers">${esc(detail)}</p>` : ''}
+                       <p class="lab-fine">${esc(fill(t('study_resume_gap'), { s: resumeGapSec }))}</p>`,
+                button: t('lab_start')
+            });
+        } else {
+            await studyIntroCard();
+        }
+
+        const condIntro = (cond) => stageCard({
+            name: 'cond-intro',
+            cond,
+            eyebrow: roundName(1),
+            title: condName(cond),
+            body: `<p class="lab-place">${esc(placeText(cond))}</p><p class="lab-fine">${esc(t('study_cond_intro_note'))}</p>`,
+            button: t('lab_start')
+        });
+        const runStudy = async (cond, round) => {
+            const done = seconds.filter((r) => r.phase === 'test' && r.cond === cond).length;
+            if (done >= study.segSec) return;
+            await getReady();
+            await stageStudy({ cond, round, base: done });
+        };
+        const steps = {
+            rest: async () => { await stageRest(); },
+            cond1: async (resumed) => { if (!resumed) await condIntro(first); await runStudy(first, 1); },
+            rate1: async () => { ratings[first] = await stageRate(1); },
+            switch: async () => {
+                const done = seconds.filter((r) => r.phase === 'switch').length;
+                await stageSwitch(second, { totalSec: study.swSec, base: Math.min(done, study.swSec - 1) });
+            },
+            cond2: async () => { await runStudy(second, 2); },
+            rate2: async () => { ratings[second] = await stageRate(2); }
+        };
+        for (let i = from; i < STEPS.length; i += 1) {
+            if (dead) return;
+            currentStep = STEPS[i];
+            autosave();
+            await steps[STEPS[i]](Boolean(snap) && i === from);
+        }
+
+        finished = true;
+        releaseAwake();
+        setStage(`<div class="lab-ready" data-stage="saving">${esc(t('lab_saving'))}</div>`);
+        const build = (cond) => {
+            const rows = seconds.filter((r) => r.phase === 'test' && r.cond === cond);
+            return {
+                position: cond === first ? 1 : 2,
+                task: null,
+                signal: summarizeSeconds(rows, study.segSec),
+                rating: ratings[cond],
+                minutes: minuteMeans(rows, study.binSec)
+            };
+        };
+        const conditions = { on: build('on'), off: build('off') };
+        const record = {
+            id: newSessionId(),
+            version: 1,
+            measure: 'continuous',
+            user,
+            startedAt: startedAtIso,
+            finishedAt: new Date().toISOString(),
+            source,
+            order,
+            lang: langCode,
+            fast,
+            ...(dev ? { dev: true } : {}),
+            segmentSec: study.segSec,
+            switchSec: study.swSec,
+            minuteSec: study.binSec,
+            conditions,
+            rest: summarizeSeconds(seconds.filter((r) => r.phase === 'rest'), sec(LAB_RULES.restSec)),
+            comparison: compareContinuous(conditions.on, conditions.off),
+            seconds,
+            trials: [],
+            markers,
+            recovered,
+            wakeLock: wakeStatus
+        };
+        if (!persist(record)) {
+            showRescue(record);
+            return;
+        }
+        clearAutosave();
+        if (!fast) commitOrder(orderQueueKey(source, 'continuous'), order);
+        if (typeof onFinish === 'function') onFinish(record.id);
+    }
+
     return {
         // Called by the runtime once the entry countdown has finished.
         start() {
             if (started || dead) return;
             started = true;
             source = runtime.getLabSample().source;
-            fast = source !== 'eeg' && readFastFlag();
-            scale = fast ? 0.1 : 1;
+            dev = readDevFlag();
+            if (isStudy && resume) {
+                // Carry on exactly as the interrupted test ran.
+                fast = Boolean(resume.fast);
+                dev = Boolean(resume.dev);
+                scale = Number(resume.scale) || 1;
+            } else if (dev) {
+                fast = true;
+                scale = 1 / 60;
+            } else {
+                fast = source !== 'eeg' && readFastFlag();
+                scale = fast ? 0.1 : 1;
+            }
+            usePackets = isStudy && source === 'eeg' && typeof runtime.getLabPacketsSince === 'function';
             root.dataset.source = source;
-            root.dataset.mode = isQuick ? 'quick' : 'full';
-            if (isQuick) {
+            root.dataset.mode = isQuick ? 'quick' : (isStudy ? 'study' : 'full');
+            if (dev) {
+                tag.textContent = t('lab_tag_fast');
+                tag.hidden = false;
+            } else if (isQuick) {
                 tag.textContent = t('lab_demo_tag');
                 tag.hidden = false;
             } else if (source !== 'eeg') {
                 tag.textContent = t(source === 'camera' ? 'lab_tag_camera' : 'lab_tag_demo');
                 tag.hidden = false;
             }
-            (isQuick ? runQuick() : runFull()).catch((error) => {
+            if (isStudy) {
+                window.addEventListener('keydown', onStudyKey, true);
+                document.addEventListener('visibilitychange', onVisibility);
+                window.addEventListener('pagehide', onPageHide);
+                disposers.push(() => {
+                    window.removeEventListener('keydown', onStudyKey, true);
+                    document.removeEventListener('visibilitychange', onVisibility);
+                    window.removeEventListener('pagehide', onPageHide);
+                });
+                every(autosave, AUTOSAVE_EVERY_MS);
+            }
+            const flow = isQuick ? runQuick() : (isStudy ? runContinuous() : runFull());
+            flow.catch((error) => {
                 if (!dead) console.error('Experiment flow stopped:', error);
             });
         },
         destroy() {
+            // A study test left half-way keeps its saved copy, so it can carry on.
+            if (isStudy && !finished) autosave();
             dead = true;
+            if (isStudy) {
+                document.body.classList.remove('lab-study');
+                try { runtime.setLabRenderPaused?.(false); } catch (e) { /* runtime gone */ }
+                releaseAwake();
+            }
             timeouts.forEach((id) => clearTimeout(id));
             intervals.forEach((id) => clearInterval(id));
             timeouts.clear();

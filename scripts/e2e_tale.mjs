@@ -10,6 +10,10 @@
 //   node scripts/e2e_tale.mjs offline         # every non-local request blocked
 //   node scripts/e2e_tale.mjs language-scan --lang=hk|en   # reads every screen for mixed language
 //   node scripts/e2e_tale.mjs screenshots     # Home, Setup, results at 1440 px and 390 px
+//   node scripts/e2e_tale.mjs study-eeg-fast  # study (continuous) test, test headset, ?fast=1,
+//                                             # with a reload half-way through part 2
+//   node scripts/e2e_tale.mjs study-demo-fast # same with the built-in curve
+//   node scripts/e2e_tale.mjs full-eeg-fast   # colour-word test, test headset, ?fast=1
 //
 // Rehearsal runs use ?labfast=1 (every stage at one tenth of its length; the
 // app only honours it when the input is not the brainwave headband).
@@ -70,14 +74,14 @@ async function launch({ camera = false, offline = false, viewport = { width: 144
     return { browser, context, page, errors };
 }
 
-async function open(page, { user = null, fast = true } = {}) {
+async function open(page, { user = null, fast = true, query = null } = {}) {
     await page.addInitScript(([u, l]) => {
         try {
             if (u) localStorage.setItem('current_user', u);
             localStorage.setItem('game_lang', l);
         } catch (e) { /* ignore */ }
     }, [user, lang]);
-    await page.goto(`${BASE}/${fast ? '?labfast=1' : '?labfast=0'}#home`);
+    await page.goto(`${BASE}/${query || (fast ? '?labfast=1' : '?labfast=0')}#home`);
     await page.waitForSelector('[data-lab-start]');
 }
 
@@ -203,6 +207,154 @@ async function runFull(page, source, { shots = false, accuracy = [0.9, 0.9] } = 
         return all[all.length - 1];
     });
     return { firstCond, secondCond, breathingSeen: breathingSeen.length, firstNos, record };
+}
+
+
+// ---- study (continuous) measurement ---------------------------------------
+const readJson = (page, key) => page.evaluate((k) => JSON.parse(localStorage.getItem(k) || 'null'), key);
+
+async function chooseSource(page, source) {
+    if (source === 'demo') await page.click('[data-lab-demo]');
+    else if (source === 'eeg') await page.click('[data-mode="eeg"]');
+    else {
+        await page.click('[data-mode="simulation"]');
+        await page.click('[data-camera-allow]');
+        await page.click('[data-camera-continue]');
+    }
+}
+
+async function downloadAll(page, kinds) {
+    const out = {};
+    for (const kind of kinds) {
+        const [download] = await Promise.all([page.waitForEvent('download'), page.click(`[data-export="${kind}"]`)]);
+        const file = path.join(OUT, download.suggestedFilename());
+        await download.saveAs(file);
+        const lines = fs.readFileSync(file, 'utf8').replace(/^﻿/, '').trim().split(/\r?\n/);
+        out[kind] = { file: path.basename(file), header: lines[0], rows: lines.length - 1, sample: lines[1] || '' };
+    }
+    return out;
+}
+
+async function runStudy(page, source, { reload = true } = {}) {
+    const out = { source };
+    out.queueBefore = JSON.stringify(await readJson(page, 'nf_lab_order_queue_v1'));
+    await page.click('[data-lab-start]');
+    await page.waitForSelector('[data-measure="continuous"]:not([disabled])');
+    out.defaultMeasure = await page.getAttribute('[data-measure="stroop"]', 'aria-checked');
+    await page.click('[data-measure="continuous"]');
+    out.timesShown = await page.isVisible('[data-cond-min]');
+    out.defaults = [await page.inputValue('[data-cond-min]'), await page.inputValue('[data-switch-min]')];
+    await page.screenshot({ path: path.join(OUT, `study-${source}-setup.png`) });
+    await chooseSource(page, source);
+    await page.waitForSelector('#lab-layer [data-stage="check"]', { timeout: 90000 });
+    out.tag = await page.textContent('[data-lab-tag]');
+    await passCheck(page);
+    await page.waitForSelector('[data-stage="study-intro"]');
+    out.wakeStatus = await page.getAttribute('[data-wake]', 'data-wake');
+    await page.screenshot({ path: path.join(OUT, `study-${source}-intro.png`) });
+    await page.click('[data-stage="study-intro"] [data-card-go]');
+    await page.waitForSelector('[data-stage="rest"]');
+    await page.waitForSelector('[data-stage="cond-intro"]', { timeout: 60000 });
+    out.firstCond = await page.getAttribute('[data-stage="cond-intro"]', 'data-cond');
+    out.autosaveAtCondIntro = Boolean(await readJson(page, 'nf_lab_autosave_v1'));
+    await page.click('[data-stage="cond-intro"] [data-card-go]');
+    await page.waitForSelector('[data-stage="study"][data-round="1"]');
+    await page.waitForTimeout(3200);
+    out.studyScreen = await page.evaluate(() => ({
+        bodyClass: document.body.classList.contains('lab-study'),
+        hudHidden: getComputedStyle(document.getElementById('ui-container')).visibility === 'hidden',
+        sceneHidden: getComputedStyle(document.getElementById('canvas-container')).visibility === 'hidden',
+        time: document.querySelector('[data-study-time]')?.textContent,
+        light: document.querySelector('[data-light]')?.dataset.tone,
+        breathing: ['breathing-prompt', 'breathing-intervention'].some((id) => {
+            const el = document.getElementById(id);
+            return Boolean(el && el.style.display !== 'none' && el.classList.contains('active'));
+        })
+    }));
+    await page.screenshot({ path: path.join(OUT, `study-${source}-studying.png`) });
+    await page.keyboard.press('KeyM');
+    await page.waitForTimeout(300);
+    await page.keyboard.press('Digit1');
+    await page.waitForTimeout(200);
+    out.toast = (await page.textContent('[data-marker-toast]')).trim();
+    await page.waitForSelector('[data-stage="rate"]', { timeout: 60000 });
+    out.hudBackAfterStudy = await page.evaluate(() => !document.body.classList.contains('lab-study'));
+    await page.click('[data-rate="6"]');
+    await page.click('[data-rate-go]');
+    await page.waitForSelector('[data-stage="switch"]');
+    out.switchText = await page.textContent('[data-switch-status]');
+    await page.waitForSelector('[data-switch-go]:not([disabled])', { timeout: 60000 });
+    await page.click('[data-switch-go]');
+    await page.waitForSelector('[data-stage="study"][data-round="2"]');
+    if (reload) {
+        // Crash / reload half-way through part 2, then carry on.
+        await page.waitForTimeout(6500);
+        const snap = await readJson(page, 'nf_lab_autosave_v1');
+        out.autosaveBeforeReload = snap ? { step: snap.step, seconds: snap.seconds.length, markers: snap.markers.length } : null;
+        await page.reload();
+        await page.waitForSelector('[data-lab-resume]', { timeout: 60000 });
+        out.resumeBanner = (await page.textContent('[data-lab-resume]')).replace(/\s+/g, ' ').trim();
+        await page.screenshot({ path: path.join(OUT, `study-${source}-resume-banner.png`) });
+        await page.click('[data-resume-go]');
+        await page.waitForSelector('[data-lab-resume][data-chosen="1"]');
+        await chooseSource(page, source);
+        await page.waitForSelector('#lab-layer [data-stage="check"]', { timeout: 90000 });
+        await passCheck(page);
+        await page.waitForSelector('[data-stage="study-resume"]');
+        out.resumeCard = (await page.textContent('[data-stage="study-resume"]')).replace(/\s+/g, ' ').trim();
+        await page.click('[data-stage="study-resume"] [data-card-go]');
+        await page.waitForSelector('[data-stage="study"][data-round="2"]');
+    }
+    await page.waitForTimeout(1500);
+    await page.keyboard.press('KeyM');
+    await page.waitForSelector('[data-stage="rate"]', { timeout: 60000 });
+    await page.click('[data-rate="8"]');
+    await page.click('[data-rate-go]');
+    await page.waitForSelector('.page-lab-results[data-measure="continuous"]', { timeout: 30000 });
+    await page.waitForTimeout(1500);
+    const rec = await page.evaluate(() => {
+        const all = JSON.parse(localStorage.getItem('nf_lab_sessions_v1') || '[]');
+        return all[all.length - 1];
+    });
+    out.record = {
+        measure: rec.measure, source: rec.source, fast: rec.fast, dev: rec.dev, order: rec.order,
+        segmentSec: rec.segmentSec, switchSec: rec.switchSec, minuteSec: rec.minuteSec,
+        rowsOn: rec.seconds.filter((r) => r.phase === 'test' && r.cond === 'on').length,
+        rowsOff: rec.seconds.filter((r) => r.phase === 'test' && r.cond === 'off').length,
+        rowsRest: rec.seconds.filter((r) => r.phase === 'rest').length,
+        rowsSwitch: rec.seconds.filter((r) => r.phase === 'switch').length,
+        secsContiguous: rec.seconds.every((r, i) => r.sec === i + 1),
+        phaseSecOk: ['on', 'off'].every((c) => rec.seconds.filter((r) => r.phase === 'test' && r.cond === c).every((r, i) => r.phaseSec === i + 1)),
+        goodOn: rec.conditions.on.signal.goodSeconds,
+        goodOff: rec.conditions.off.signal.goodSeconds,
+        needed: rec.conditions.on.signal.neededSeconds,
+        withBands: rec.seconds.filter((r) => r.bands).length,
+        minutesOn: rec.conditions.on.minutes.length,
+        ratings: [rec.conditions.on.rating, rec.conditions.off.rating],
+        markers: rec.markers.map((m) => `${m.phase}/${m.cond}/${m.label}${m.gapSec !== undefined ? `/${m.gapSec}s` : ''}`),
+        recovered: rec.recovered,
+        trials: rec.trials.length,
+        task: rec.conditions.on.task,
+        verdict: rec.comparison.verdict,
+        wakeLock: rec.wakeLock
+    };
+    out.autosaveAfter = await readJson(page, 'nf_lab_autosave_v1');
+    out.queueAfter = JSON.stringify(await readJson(page, 'nf_lab_order_queue_v1'));
+    const qa = JSON.parse(out.queueAfter) || {};
+    out.queueNotConsumed = (qa[`${rec.source}:study`] || []).length === 4 && qa[rec.source] === (JSON.parse(out.queueBefore) || {})[rec.source];
+    out.results = await page.evaluate(() => ({
+        verdict: document.querySelector('.nb-verdict')?.textContent.trim(),
+        twoMetrics: document.querySelector('[data-two-metrics]')?.textContent.trim(),
+        devBanner: Boolean(document.querySelector('[data-dev-run]')),
+        rows: Array.from(document.querySelectorAll('.nb-row')).map((r) => r.dataset.row),
+        minutesFigure: Boolean(document.querySelector('[data-figure="minutes"] svg')),
+        minuteLines: document.querySelectorAll('[data-figure="minutes"] path.nf-line').length,
+        markerFlags: document.querySelectorAll('[data-figure="timeline"] .nf-marker').length,
+        markersText: document.querySelector('[data-markers]')?.textContent.replace(/\s+/g, ' ').trim()
+    }));
+    await page.screenshot({ path: path.join(OUT, `study-${source}-results.png`), fullPage: true });
+    out.csv = await downloadAll(page, ['study-summary', 'study-seconds', 'study-markers']);
+    return out;
 }
 
 function sameQuestions(record) {
@@ -678,6 +830,45 @@ async function main() {
         await open(page, { fast: !realTime });
         report.result = await runQuick(page, source);
         report.errors = errors;
+        await browser.close();
+    } else if (scenario === 'study-eeg-fast' || scenario === 'study-demo-fast') {
+        const source = scenario.split('-')[1];
+        const { browser, page, errors } = await launch();
+        await open(page, { user: 'tester01', query: '?fast=1' });
+        report.study = await runStudy(page, source);
+        report.errors = errors;
+        await browser.close();
+    } else if (scenario === 'full-eeg-fast') {
+        // Colour-word test, test headset, ?fast=1: same record and files as
+        // before (plus dev: true), and the order queue is left alone.
+        const { browser, page, errors } = await launch();
+        await open(page, { user: 'tester01', query: '?fast=1' });
+        const queueBefore = JSON.stringify(await readJson(page, 'nf_lab_order_queue_v1'));
+        const r = await runFull(page, 'eeg');
+        const rec = r.record;
+        const golden = JSON.parse(fs.readFileSync(path.resolve('scripts/fixtures/stroop_golden_records.json'), 'utf8'))[0];
+        report.record = {
+            keys: Object.keys(rec),
+            keysSameAsGoldenExceptDev: JSON.stringify(Object.keys(rec).filter((k) => k !== 'dev')) === JSON.stringify(Object.keys(golden)),
+            rowKeysSame: JSON.stringify(Object.keys(rec.seconds[0])) === JSON.stringify(Object.keys(golden.seconds[0])),
+            conditionKeysSame: JSON.stringify(Object.keys(rec.conditions.on)) === JSON.stringify(Object.keys(golden.conditions.on)),
+            dev: rec.dev, fast: rec.fast, source: rec.source, segmentSec: rec.segmentSec,
+            secondsOn: rec.seconds.filter((s) => s.phase === 'test' && s.cond === 'on').length,
+            rowsWithBands: rec.seconds.filter((s) => s.bands).length,
+            answered: [rec.conditions.on.task.answered, rec.conditions.off.task.answered]
+        };
+        // Not consumed: the block peeked for this run still holds all four orders.
+        const queueAfter = await readJson(page, 'nf_lab_order_queue_v1');
+        report.queueNotConsumed = (queueAfter?.eeg || []).length === (JSON.parse(queueBefore)?.eeg?.length || 4);
+        report.devBanner = await page.evaluate(() => Boolean(document.querySelector('[data-dev-run]')));
+        report.figures = await page.evaluate(() => Array.from(document.querySelectorAll('[data-figure]')).map((f) => f.dataset.figure));
+        report.csv = await downloadAll(page, ['summary', 'seconds', 'answers']);
+        const goldenHead = (name) => fs.readFileSync(path.resolve('scripts/fixtures', name), 'utf8').split('\r\n')[0];
+        report.csvHeadersSameAsGolden = report.csv.summary.header === goldenHead('stroop_golden_summary.csv')
+            && report.csv.seconds.header === goldenHead('stroop_golden_seconds.csv')
+            && report.csv.answers.header === goldenHead('stroop_golden_answers.csv');
+        report.errors = errors;
+        await page.screenshot({ path: path.join(OUT, 'full-eeg-fast-results.png'), fullPage: true });
         await browser.close();
     } else if (scenario === 'full-demo' || scenario === 'full-camera' || scenario === 'full-eeg') {
         const source = scenario.split('-')[1];

@@ -7,6 +7,10 @@
 // Figure 3  the colour-word conflict: average time for matching vs
 //           mismatching words, one line per condition
 //
+// Study (continuous) tests have no answers, so they get Figure 1 (with the
+// experimenter's event marks) and their own Figure 2: the one-minute average
+// of each study stretch, the two stretches drawn over each other.
+//
 // Chart rules followed (dataviz guide): one y-axis per chart, 2px lines,
 // dots >= 8px with a ring in the surface colour, hairline grid, text never in
 // the series colour, a legend for two series, hover readout on every mark, a
@@ -121,10 +125,15 @@ function renderTimeline(host, session, t) {
         if (last && last.key === key) last.to = r.sec;
         else bands.push({ key, phase: r.phase, cond: r.cond || '', from: r.sec, to: r.sec });
     });
+    const isStudy = session.measure === 'continuous';
+    const offName = t(isStudy ? 'study_cond_off' : 'lab_cond_off');
     const bandName = (b) => {
-        if (b.phase === 'test') return b.cond === 'on' ? t('lab_cond_on') : t('lab_cond_off');
+        if (b.phase === 'test') return b.cond === 'on' ? t('lab_cond_on') : offName;
         return t(`fig_phase_${b.phase}`) || b.phase;
     };
+    // Study tests only: events marked with key M, as small flags on the top edge.
+    const markers = (session.markers || []).filter((mk) => mk.sec >= 1 && mk.sec <= n);
+    const markerText = (mk) => fill(t('fig_tip_marker'), { l: t(`study_marker_${mk.label}`) });
 
     // Line segments, broken at weak seconds, coloured by condition.
     const segs = [];
@@ -173,6 +182,11 @@ function renderTimeline(host, session, t) {
         const len = s.pts.reduce((acc, p, i) => (i ? acc + Math.hypot(p[0] - s.pts[i - 1][0], p[1] - s.pts[i - 1][1]) : 0), 0);
         svg += `<path class="nf-line nf-draw nf-c-${s.cls}" d="${d}" style="--len:${Math.ceil(len)}"></path>`;
     });
+    markers.forEach((mk) => {
+        const px = x(mk.sec).toFixed(1);
+        svg += `<g class="nf-marker" data-label="${esc(mk.label)}"><line x1="${px}" x2="${px}" y1="${m.top}" y2="${m.top + H}"></line>`;
+        svg += `<path d="M${px} ${m.top}l-4 -7h8z"></path><title>${esc(markerText(mk))}</title></g>`;
+    });
     svg += `<line class="nf-cross" x1="0" x2="0" y1="${m.top}" y2="${m.top + H}" visibility="hidden"></line>`;
     svg += `<circle class="nf-hover-ring" r="6" cx="0" cy="0" visibility="hidden"></circle>`;
     svg += `<rect x="${m.left}" y="${m.top}" width="${W}" height="${H}" fill="transparent" data-hit tabindex="0"></rect>`;
@@ -203,6 +217,7 @@ function renderTimeline(host, session, t) {
         }
         lines.push(`${fill(t('fig_tip_second'), { n: r.sec })} · ${band ? bandName(band) : ''}`);
         if (Number.isFinite(r.signal)) lines.push(fill(t('fig_tip_signal'), { n: r.signal }));
+        markers.filter((mk) => mk.sec === r.sec).forEach((mk) => lines.push(markerText(mk)));
         const scale = plot.clientWidth / width;
         tip.show(px * scale, (r.good && Number.isFinite(r.score) ? y(r.score) : m.top + H / 2) * scale, lines);
     };
@@ -474,6 +489,180 @@ export function mountFigures(root, session, t) {
         renderTimeline(hosts.timeline, session, t);
         renderReaction(hosts.reaction, session, t, condOrder);
         renderConflict(hosts.conflict, session, t, condOrder);
+    };
+    draw();
+    let frame = 0;
+    const onResize = () => {
+        cancelAnimationFrame(frame);
+        frame = requestAnimationFrame(draw);
+    };
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+}
+
+// =============================================================================
+// Study tests: Figure 2, one-minute averages of the two study stretches
+// =============================================================================
+function renderMinutes(host, session, t) {
+    const plot = host.querySelector('.nb-figure-plot');
+    const series = {
+        on: session.conditions?.on?.minutes || [],
+        off: session.conditions?.off?.minutes || []
+    };
+    const n = Math.max(series.on.length, series.off.length);
+    if (!n) {
+        plot.innerHTML = `<p class="nb-fine">${esc(t('fig_no_data'))}</p>`;
+        return () => {};
+    }
+    const width = Math.max(300, plot.clientWidth);
+    const height = width < 520 ? 210 : 250;
+    const m = { top: 18, right: 14, bottom: 34, left: 34 };
+    const W = width - m.left - m.right;
+    const H = height - m.top - m.bottom;
+    const x = (minute) => m.left + (n === 1 ? W / 2 : ((minute - 1) / (n - 1)) * W);
+    const y = (v) => m.top + H - (Math.max(0, Math.min(100, v)) / 100) * H;
+    const names = { on: t('lab_cond_on'), off: t('study_cond_off') };
+    const yTicks = [0, 25, 50, 75, 100];
+    const xTicks = ticks(1, n, width < 520 ? 4 : 8).filter((v) => v >= 1 && v <= n && Number.isInteger(v));
+
+    let svg = `<svg viewBox="0 0 ${width} ${height}" height="${height}" role="img" aria-label="${esc(t('fig_minutes_title'))}">`;
+    svg += '<g class="nf-grid">';
+    yTicks.forEach((v) => { svg += `<line x1="${m.left}" x2="${m.left + W}" y1="${y(v)}" y2="${y(v)}"></line>`; });
+    svg += '</g><g class="nf-axis">';
+    yTicks.forEach((v) => { svg += `<text x="${m.left - 8}" y="${y(v) + 3.5}" text-anchor="end">${v}</text>`; });
+    xTicks.forEach((v) => { svg += `<text x="${x(v)}" y="${m.top + H + 16}" text-anchor="middle">${v}</text>`; });
+    const axisTitle = session.minuteSec && session.minuteSec !== 60
+        ? fill(t('fig_axis_minute_scaled'), { n: session.minuteSec })
+        : t('fig_axis_minute');
+    svg += `<text class="nf-axis-title" x="${m.left + W}" y="${height - 4}" text-anchor="end">${esc(axisTitle)}</text>`;
+    svg += '</g>';
+
+    ['on', 'off'].forEach((cond) => {
+        // Lines break where a minute had too little good signal.
+        let run = [];
+        const flush = () => {
+            if (run.length >= 2) {
+                const d = run.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join('');
+                const len = run.reduce((acc, p, i) => (i ? acc + Math.hypot(p[0] - run[i - 1][0], p[1] - run[i - 1][1]) : 0), 0);
+                svg += `<path class="nf-line nf-draw nf-c-${cond}" d="${d}" style="--len:${Math.ceil(len)}"></path>`;
+            }
+            run = [];
+        };
+        series[cond].forEach((pt) => {
+            if (pt.mean === null) { flush(); return; }
+            run.push([x(pt.minute), y(pt.mean)]);
+        });
+        flush();
+        series[cond].forEach((pt, i) => {
+            if (pt.mean === null) return;
+            svg += `<circle class="nf-dot nf-pop nf-f-${cond}" r="4" cx="${x(pt.minute).toFixed(1)}" cy="${y(pt.mean).toFixed(1)}" style="--i:${i}"></circle>`;
+        });
+    });
+    svg += `<line class="nf-cross" x1="0" x2="0" y1="${m.top}" y2="${m.top + H}" visibility="hidden"></line>`;
+    svg += `<rect x="${m.left}" y="${m.top}" width="${W}" height="${H}" fill="transparent" data-hit tabindex="0"></rect>`;
+    svg += '</svg>';
+    plot.innerHTML = svg;
+
+    // Crosshair snaps to the nearest minute and reads out both stretches.
+    const tip = makeTip(plot);
+    const svgEl = plot.querySelector('svg');
+    const cross = svgEl.querySelector('.nf-cross');
+    const hit = svgEl.querySelector('[data-hit]');
+    let focusMinute = 1;
+    const valueLine = (cond, minute) => {
+        const pt = series[cond][minute - 1];
+        if (!pt) return `${names[cond]} —`;
+        return pt.mean === null
+            ? `${names[cond]} ${fill(t('fig_tip_minute_weak'), { g: pt.good, n: pt.total })}`
+            : `${names[cond]} ${pt.mean.toFixed(0)} · ${fill(t('fig_tip_minute_good'), { g: pt.good, n: pt.total })}`;
+    };
+    const showAt = (minute) => {
+        const mm = Math.max(1, Math.min(n, minute));
+        focusMinute = mm;
+        const px = x(mm);
+        cross.setAttribute('x1', px); cross.setAttribute('x2', px); cross.setAttribute('visibility', 'visible');
+        const scale = plot.clientWidth / width;
+        tip.show(px * scale, (m.top + 10) * scale, [fill(t('fig_tip_minute'), { n: mm }), valueLine('on', mm), valueLine('off', mm)]);
+    };
+    const hide = () => { cross.setAttribute('visibility', 'hidden'); tip.hide(); };
+    hit.addEventListener('pointermove', (e) => {
+        const rect = svgEl.getBoundingClientRect();
+        const px = (e.clientX - rect.left) * (width / rect.width);
+        showAt(n === 1 ? 1 : Math.round(((px - m.left) / W) * (n - 1)) + 1);
+    });
+    hit.addEventListener('pointerleave', hide);
+    hit.addEventListener('focus', () => showAt(focusMinute));
+    hit.addEventListener('blur', hide);
+    hit.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight') { e.preventDefault(); showAt(focusMinute + 1); }
+        if (e.key === 'ArrowLeft') { e.preventDefault(); showAt(focusMinute - 1); }
+    });
+    return hide;
+}
+
+export function studyFiguresHTML(session, t) {
+    const condOrder = ['on', 'off'];
+    const names = { on: t('lab_cond_on'), off: t('study_cond_off') };
+    const legend = (extra = '') => `
+        <div class="nb-figure-legend">
+            ${condOrder.map((c) => `<span><i class="nb-key-line" data-cond="${c}"></i>${esc(names[c])}</span>`).join('')}
+            ${extra}
+        </div>`;
+    const c = session.conditions;
+    const fmt = (v, d = 0) => (Number.isFinite(v) ? v.toFixed(d) : '—');
+    const head = [t('fig_table_measure'), names.on, names.off];
+    const tableTimeline = tableHTML(t, head, [
+        [t('labres_focus'), fmt(c.on.signal.focusMean, 1), fmt(c.off.signal.focusMean, 1)],
+        [t('labres_index'), fmt(c.on.signal.indexMean, 3), fmt(c.off.signal.indexMean, 3)],
+        [t('fig_good_seconds'), `${c.on.signal.goodSeconds} / ${c.on.signal.seconds}`, `${c.off.signal.goodSeconds} / ${c.off.signal.seconds}`]
+    ]);
+    const n = Math.max((c.on.minutes || []).length, (c.off.minutes || []).length);
+    const minuteRows = Array.from({ length: n }, (_, i) => {
+        const cell = (cond) => {
+            const pt = (c[cond].minutes || [])[i];
+            if (!pt) return '—';
+            return pt.mean === null ? `— (${pt.good}/${pt.total})` : `${pt.mean.toFixed(1)} (${pt.good}/${pt.total})`;
+        };
+        return [String(i + 1), cell('on'), cell('off')];
+    });
+    const tableMinutes = tableHTML(t, [t('fig_table_minute'), names.on, names.off], minuteRows);
+    const markerLegend = (session.markers || []).length
+        ? `<span><i class="nb-key-marker"></i>${esc(t('fig_marker_legend'))}</span>`
+        : '';
+    return `
+        <div class="nb-figures">
+            <figure class="nb-figure nb-figure-wide" data-figure="timeline" data-reveal data-draw>
+                <span class="nb-figure-label">${esc(fill(t('fig_label'), { n: 1 }))}</span>
+                <h3>${esc(t('fig_timeline_title'))}</h3>
+                ${legend(`<span><i class="nb-key-line" data-cond="none"></i>${esc(t('fig_phase_rest'))} · ${esc(t('fig_phase_switch'))}</span>${markerLegend}`)}
+                <div class="nb-figure-plot"></div>
+                <figcaption>${esc(t('fig_timeline_caption'))}</figcaption>
+                ${tableTimeline}
+            </figure>
+            <figure class="nb-figure nb-figure-wide" data-figure="minutes" data-reveal data-draw>
+                <span class="nb-figure-label">${esc(fill(t('fig_label'), { n: 2 }))}</span>
+                <h3>${esc(t('fig_minutes_title'))}</h3>
+                ${legend()}
+                <div class="nb-figure-plot"></div>
+                <figcaption>${esc(t('fig_minutes_caption'))}</figcaption>
+                ${tableMinutes}
+            </figure>
+        </div>`;
+}
+
+export function mountStudyFigures(root, session, t) {
+    const hosts = {
+        timeline: root.querySelector('[data-figure="timeline"]'),
+        minutes: root.querySelector('[data-figure="minutes"]')
+    };
+    if (!hosts.timeline || !hosts.minutes) return () => {};
+    let lastWidth = 0;
+    const draw = () => {
+        const w = root.clientWidth;
+        if (w === lastWidth) return;
+        lastWidth = w;
+        renderTimeline(hosts.timeline, session, t);
+        renderMinutes(hosts.minutes, session, t);
     };
     draw();
     let frame = 0;

@@ -284,6 +284,14 @@ export default {
         // hand over to it the moment the entry countdown ends.
         if (isLab) {
             const { createLabController } = await import('../lab/labController.js?v=2026-07-28-2');
+            // Study (continuous) measurement only: carrying on after a crash or
+            // reload uses the copy the test saved every 10 seconds.
+            const isStudy = state.testMode === 'lab' && state.labMeasure === 'continuous';
+            let resume = null;
+            if (isStudy && state.labResume) {
+                const { readAutosave } = await import('../lab/labStore.js?v=2026-07-28-2');
+                resume = readAutosave(state.currentUser);
+            }
             const leave = async (next) => {
                 labController?.destroy();
                 labController = null;
@@ -297,7 +305,19 @@ export default {
                 mode: state.testMode,
                 user: state.currentUser,
                 lang: state.lang,
-                onFinish: () => router.navigate('lab-results'),
+                measure: isStudy ? 'continuous' : 'stroop',
+                condSec: Math.round(Number(state.labCondMin || 15) * 60),
+                switchSec: Math.round(Number(state.labSwitchMin || 5) * 60),
+                resume,
+                onFinish: () => {
+                    setState({ labResume: false });
+                    router.navigate('lab-results');
+                },
+                // Study screen "Leave": the saved copy stays, so the test can carry on later.
+                onExit: () => leave(() => {
+                    resetFlowState();
+                    router.navigate('home');
+                }),
                 onQuickAgain: () => leave(() => {
                     setState({ testMode: 'quick', setupStep: 'mode', difficulty: 'lab', inputMode: 'idle', cameraConsent: 'unknown', focusSource: 'simulation-fallback' });
                     router.navigate('setup');

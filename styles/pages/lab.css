@@ -952,3 +952,173 @@ body.lab-session .top-buttons button:hover {
     border-color: var(--nb-ink);
     transform: none;
 }
+
+/* =============================================================================
+   Continuous measurement (studying). Scoped to [data-stage="study"],
+   body.lab-study and the new classes, so the colour-word test looks the same.
+   ============================================================================= */
+
+/* While a study part runs: no boat, no live focus readout, no HUD. */
+body.lab-study #ui-container,
+body.lab-study #canvas-container {
+    visibility: hidden !important;
+}
+
+.lab-study {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 2rem 1.25rem 5rem;
+    background: var(--nb-bg);
+    pointer-events: auto;
+    text-align: center;
+}
+
+.lab-study-main {
+    display: grid;
+    justify-items: center;
+    gap: 0.5rem;
+}
+
+.lab-study .lab-cond-name {
+    justify-content: center;
+}
+
+.lab-study[data-cond="off"] .lab-cond-dot { background: var(--nb-off); }
+
+.lab-study-time {
+    margin-top: 0.75rem;
+    font-size: clamp(4rem, 3rem + 7vw, 8.5rem);
+    font-weight: 500;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    color: var(--nb-ink);
+}
+
+.lab-study-label {
+    margin: 0;
+    color: var(--nb-muted);
+    font-size: 0.9375rem;
+}
+
+.lab-study-foot {
+    position: absolute;
+    left: 1.25rem;
+    right: 1.25rem;
+    bottom: 1.1rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem 1.25rem;
+    color: var(--nb-muted);
+    font-size: 0.8125rem;
+}
+
+.lab-light {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+}
+
+.lab-light i {
+    width: 0.6rem;
+    height: 0.6rem;
+    border-radius: 50%;
+    background: var(--nb-good);
+}
+
+.lab-light[data-tone="weak"] i { background: var(--nb-warn); }
+.lab-light[data-tone="bad"] i { background: var(--nb-bad); }
+
+.lab-study-hint kbd,
+.lab-card kbd {
+    display: inline-block;
+    min-width: 1.4em;
+    margin-right: 0.35rem;
+    padding: 0 0.3em;
+    border: 1px solid var(--nb-border-strong);
+    border-radius: 4px;
+    font-family: var(--nb-mono);
+    font-size: 0.75rem;
+    text-align: center;
+    color: var(--nb-ink);
+}
+
+.lab-save-warn {
+    color: var(--nb-warn);
+}
+
+.lab-btn-quiet {
+    min-height: 2rem;
+    padding: 0.25rem 0.85rem;
+    font-size: 0.8125rem;
+    background: transparent;
+}
+
+/* Event marker note (key M), bottom centre above everything else. */
+.lab-marker-toast {
+    position: fixed;
+    left: 50%;
+    bottom: 4.25rem;
+    z-index: 5;
+    display: grid;
+    gap: 0.2rem;
+    min-width: min(20rem, calc(100vw - 2rem));
+    padding: 0.65rem 1rem;
+    border: 1px solid var(--nb-border-strong);
+    border-radius: var(--nb-radius-sm);
+    background: var(--nb-surface-solid);
+    color: var(--nb-ink);
+    font-size: 0.875rem;
+    text-align: center;
+    transform: translateX(-50%);
+    pointer-events: none;
+}
+
+.lab-marker-toast span {
+    color: var(--nb-muted);
+    font-size: 0.8125rem;
+}
+
+.lab-steps {
+    margin: 0.75rem 0 0.5rem;
+    padding-left: 1.4rem;
+    line-height: 1.7;
+}
+
+/* Results page: the "two measures only" note and event flags in Figure 1. */
+.nb-two-metrics {
+    margin: 0.75rem 0 0;
+    padding: 0.6rem 0.9rem;
+    border-left: 2px solid var(--nb-accent);
+    background: var(--nb-accent-soft);
+    color: var(--nb-ink);
+    font-weight: 600;
+}
+
+.nf-marker line {
+    stroke: var(--nb-warn);
+    stroke-width: 1;
+    stroke-dasharray: 3 3;
+    opacity: 0.7;
+}
+
+.nf-marker path {
+    fill: var(--nb-warn);
+}
+
+.nb-key-marker {
+    display: inline-block;
+    width: 0;
+    height: 0;
+    margin-right: 0.4rem;
+    border-left: 4px solid transparent;
+    border-right: 4px solid transparent;
+    border-top: 7px solid var(--nb-warn);
+    vertical-align: 0.1em;
+}

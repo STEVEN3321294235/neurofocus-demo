@@ -10,6 +10,9 @@ import { buildOrderBlock } from './labAnalysis.js?v=2026-07-28-2';
 const SESSIONS_KEY = 'nf_lab_sessions_v1';
 const ORDER_KEY = 'nf_lab_order_queue_v1';
 const LAST_KEY = 'nf_lab_last_session_v1';
+// A continuous (study) test in progress, so a crash or reload can carry on.
+const AUTOSAVE_KEY = 'nf_lab_autosave_v1';
+const AUTOSAVE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 // Second-by-second and answer-by-answer logs are kept for the newest tests
 // only; older ones keep their summary so "your earlier tests" still works.
 const FULL_DETAIL_LIMIT = 24;
@@ -112,4 +115,42 @@ export function clearLabData(user) {
     const all = read(SESSIONS_KEY, []);
     if (Array.isArray(all)) write(SESSIONS_KEY, all.filter((item) => item && item.user !== user));
     try { localStorage.removeItem(LAST_KEY); } catch (e) { /* best-effort */ }
+    const pending = read(AUTOSAVE_KEY, null);
+    if (pending && pending.user === user) clearAutosave();
+}
+
+// --- which kind of test a record is ------------------------------------------
+// Colour-word records were written before there was a choice and carry no
+// `measure` field; they stay exactly as they are.
+export function isStudySession(record) {
+    return Boolean(record) && record.measure === 'continuous';
+}
+
+export function sameMeasure(a, b) {
+    return isStudySession(a) === isStudySession(b);
+}
+
+// Order queue key: the study test balances its own two orders, so it never
+// unbalances the colour-word queue (whose key stays the plain source name).
+export function orderQueueKey(source, measure) {
+    return measure === 'continuous' ? `${source}:study` : source;
+}
+
+// --- continuous test in progress (crash / reload recovery) -------------------
+// One slot. Returns false when the browser refuses (storage full); the test
+// itself carries on with everything still in memory.
+export function saveAutosave(snapshot) {
+    return write(AUTOSAVE_KEY, { ...snapshot, savedAt: Date.now() });
+}
+
+export function readAutosave(user) {
+    const snap = read(AUTOSAVE_KEY, null);
+    if (!snap || typeof snap !== 'object' || !user || snap.user !== user) return null;
+    if (!Number.isFinite(snap.savedAt) || Date.now() - snap.savedAt > AUTOSAVE_MAX_AGE_MS) return null;
+    if (!Array.isArray(snap.seconds) || !snap.step) return null;
+    return snap;
+}
+
+export function clearAutosave() {
+    try { localStorage.removeItem(AUTOSAVE_KEY); } catch (e) { /* best-effort */ }
 }

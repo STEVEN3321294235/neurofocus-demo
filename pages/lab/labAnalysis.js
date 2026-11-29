@@ -21,7 +21,13 @@ export const LAB_RULES = {
     speedGapPct: 8,          // percent of the on-desk reaction time
     focusGap: 5,             // focus-score points
     ratingGap: 1,            // self-rating points
-    quickDropGap: 10         // focus-score points
+    quickDropGap: 10,        // focus-score points
+    // Continuous measurement (studying): defaults for the two settings, and
+    // how many good seconds a one-minute average needs before it is drawn.
+    studySegmentMin: 15,
+    studySwitchMin: 5,
+    minuteMinGoodFrac: 0.5,
+    packetFreshMs: 2500      // same "fresh packet" rule as runtime.getLabSample()
 };
 
 export const BAND_NAMES = ['delta', 'theta', 'lowAlpha', 'highAlpha', 'lowBeta', 'highBeta', 'lowGamma', 'midGamma'];
@@ -227,4 +233,103 @@ export function buildOrderBlock(randomInt) {
 
 export function conditionsForOrder(order) {
     return order === 'off-first' ? ['off', 'on'] : ['on', 'off'];
+}
+
+// =============================================================================
+// Continuous measurement (studying)
+// =============================================================================
+// No questions: each condition is a long stretch of studying, and the only
+// measures are the brainwave log and the self-rating.
+
+// Build one row per second from the headset packets the runtime kept, instead
+// of reading "the latest value" when a timer fires. A browser window that is
+// covered or minimised slows timers down to once a minute, but the packets
+// still arrive with their own time, so no second is lost.
+//   packets      [{ t, score, signal, bands }] in arrival order (performance.now ms)
+//   windowStart  performance.now() when this stretch began
+//   from, to     seconds to build, 0-based: second k covers
+//                [windowStart + k*1000, windowStart + (k+1)*1000)
+//   hiddenSpans  [[startMs, endMs|null], ...] when the page was hidden
+export function rowsFromPackets(packets = [], windowStart, from, to, hiddenSpans = []) {
+    const rows = [];
+    let p = 0;
+    let latest = null;
+    for (let k = from; k < to; k += 1) {
+        const secStart = windowStart + k * 1000;
+        const secEnd = secStart + 1000;
+        while (p < packets.length && packets[p].t < secEnd) {
+            latest = packets[p];
+            p += 1;
+        }
+        const hidden = hiddenSpans.some(([a, b]) => a < secEnd && (b === null || b === undefined || b > secStart));
+        if (!latest) {
+            rows.push({ score: null, focus: null, signal: null, good: false, bands: null, index: null, hidden });
+            continue;
+        }
+        const score = Number.isFinite(Number(latest.score)) ? Math.round(Number(latest.score)) : null;
+        const signal = latest.signal === null || latest.signal === undefined ? null : Math.round(Number(latest.signal));
+        const fresh = secEnd - latest.t < LAB_RULES.packetFreshMs;
+        const bands = latest.bands && typeof latest.bands === 'object' ? { ...latest.bands } : null;
+        rows.push({
+            score,
+            focus: score,
+            signal,
+            good: isGoodSecond({ source: 'eeg', fresh, signal, score }),
+            bands,
+            index: bandIndex(bands),
+            hidden
+        });
+    }
+    return rows;
+}
+
+// One average per minute of a condition (by the condition's own second
+// count). A minute with too few good seconds has no average (mean: null) and
+// leaves a gap in the figure rather than a number built on a few seconds.
+export function minuteMeans(rows = [], binSec = 60) {
+    const size = Math.max(1, Math.round(binSec));
+    const bins = [];
+    rows.forEach((r, i) => {
+        const at = Number.isFinite(r.phaseSec) ? r.phaseSec - 1 : i;
+        const b = Math.floor(at / size);
+        while (bins.length <= b) bins.push([]);
+        bins[b].push(r);
+    });
+    return bins.map((list, i) => {
+        const good = list.filter((r) => r.good && Number.isFinite(r.score));
+        const enough = list.length > 0 && good.length >= list.length * LAB_RULES.minuteMinGoodFrac;
+        return {
+            minute: i + 1,
+            mean: enough ? round(mean(good.map((r) => r.score)), 1) : null,
+            good: good.length,
+            total: list.length
+        };
+    });
+}
+
+// Compare the two study conditions: brainwaves and self-rating only.
+// `on` / `off` are { signal, rating }.
+export function compareContinuous(on, off) {
+    const signalValid = Boolean(on.signal.valid && off.signal.valid
+        && on.signal.focusMean !== null && off.signal.focusMean !== null);
+    const focusGap = signalValid ? round(off.signal.focusMean - on.signal.focusMean, 1) : null;
+    const indexGap = (signalValid && on.signal.indexMean !== null && off.signal.indexMean !== null)
+        ? round(off.signal.indexMean - on.signal.indexMean, 3)
+        : null;
+    const signalDir = signalValid ? sign(focusGap, LAB_RULES.focusGap) : null;
+    const ratingGap = (Number.isFinite(on.rating) && Number.isFinite(off.rating))
+        ? off.rating - on.rating
+        : null;
+    const ratingDir = ratingGap === null ? null : sign(ratingGap, LAB_RULES.ratingGap);
+    const dirs = [signalDir, ratingDir].filter((d) => d !== null);
+    return {
+        task: null,
+        signal: { valid: signalValid, focusGap, indexGap, dir: signalDir },
+        rating: { gap: ratingGap, dir: ratingDir },
+        compared: dirs.length,          // 2, or 1 when brainwaves are not counted
+        agree: dirs.length >= 2 && dirs.every((d) => d === dirs[0]),
+        // 'clear' / 'same' from the focus gap; 'signal-invalid' when the
+        // brainwave result does not count and only the self-rating is left.
+        verdict: !signalValid ? 'signal-invalid' : (signalDir !== 0 ? 'clear' : 'same')
+    };
 }
