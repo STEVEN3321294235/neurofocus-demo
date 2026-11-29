@@ -117,7 +117,7 @@ export function buildVerdict(cmp) {
     // "but" when one half is better and the other worse.
     const opposed = rightDir !== 0 && speedDir !== 0 && rightDir !== speedDir;
     const worse = !opposed && (rightDir < 0 || speedDir < 0) && rightDir <= 0 && speedDir <= 0;
-    const prefix = t(worse ? 'labres_prefix_worse' : 'labres_prefix');
+    const prefix = prefixText(worse);
     // No reaction time to compare (one test had no correct answers at all):
     // say only what is known.
     if (secs === null) return `${prefix}${right}${t('labres_end')}`;
@@ -126,9 +126,18 @@ export function buildVerdict(cmp) {
 
 function dirText(dir, tradeOff = false) {
     if (tradeOff) return t('labres_dir_mixed');
+    // Comparisons other than the phone one name their own conditions.
+    if (activeLabels && dir > 0) return fill(t('labres_dir_better_var'), { b: activeLabels.off });
+    if (activeLabels && dir < 0) return fill(t('labres_dir_better_var'), { b: activeLabels.on });
     if (dir > 0) return t('labres_dir_better');
     if (dir < 0) return t('labres_dir_worse');
     return t('labres_dir_same');
+}
+
+// Verdict prefix: "With your phone away, you ..." or the stored condition name.
+function prefixText(worse) {
+    if (activeLabels) return fill(t(worse ? 'labres_prefix_worse_var' : 'labres_prefix_var'), { b: activeLabels.off });
+    return t(worse ? 'labres_prefix_worse' : 'labres_prefix');
 }
 
 // Two bars for one measure. `max` fixes the scale; `format` writes the number.
@@ -309,6 +318,9 @@ export function buildStudyVerdict(cmp) {
     if (!cmp || cmp.verdict === 'signal-invalid') return t('studyres_signal_invalid');
     if (cmp.verdict !== 'clear') return t('studyres_same');
     const n = Math.abs(cmp.signal.focusGap).toFixed(0);
+    if (activeLabels) {
+        return fill(t(cmp.signal.focusGap > 0 ? 'studyres_higher_var' : 'studyres_lower_var'), { n, b: activeLabels.off });
+    }
     return fill(t(cmp.signal.focusGap > 0 ? 'studyres_higher_away' : 'studyres_lower_away'), { n });
 }
 
@@ -333,7 +345,7 @@ function renderStudyRows(session) {
     return `
         <section class="nb-row" data-row="signal" data-valid="${signalValid ? '1' : '0'}" data-reveal>
             <header class="nb-row-head">
-                <h2><span class="nb-row-no nb-mono">1</span>${esc(t(`labres_row_signal_${source}`))}</h2>
+                <h2><span class="nb-row-no nb-mono">1</span>${esc(t(session.fallback === 'eeg' ? 'labres_row_signal_fallback' : `labres_row_signal_${source}`))}</h2>
                 ${signalValid ? `<span class="nb-row-dir" data-dir="${cmp.signal.dir}">${esc(dirText(cmp.signal.dir))}</span>` : ''}
             </header>
             ${signalBody}
