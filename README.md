@@ -1,7 +1,15 @@
 # NeuroFocus
 
-用 **MindWave Mobile 2 腦電波頭帶**（或者鏡頭／示範）做專注小實驗嘅網站。
-主功能係 **Lab 實驗**：同一個人喺兩個情況下各做一次，比較腦電波、表現同自評。
+用 MindWave Mobile 2 腦電波頭帶（或者鏡頭／示範）做專注小實驗嘅網站。
+
+| 文件 | 內容 |
+|---|---|
+| [docs/TALE.md](docs/TALE.md) | TALE 12/3：To-do、流程、分工、進度、Pilot 數據、講稿改動、Q&A |
+| [docs/SF_LONG_TERM.md](docs/SF_LONG_TERM.md) | 創科展＋長遠：To-do、n≈40 實驗設計、硬件、功能路線、自評分數 |
+| [canva-export/](canva-export/) | 簡報素材：自評圖、預測圖、結果頁截圖、PDF、CSV |
+| [docs/tale/NeuroFocus_Lab.pdf](docs/tale/NeuroFocus_Lab.pdf) | 計劃書 |
+| [docs/STUDY_MATERIALS_PRINT.md](docs/STUDY_MATERIALS_PRINT.md) | 溫書模式教材紙本版（自動生成） |
+| [docs/supabase_schema.sql](docs/supabase_schema.sql) | 帳戶數據庫結構 |
 
 ---
 
