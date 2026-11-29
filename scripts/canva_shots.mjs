@@ -36,7 +36,8 @@ const log = (...m) => console.log(new Date().toISOString().slice(11, 19), ...m);
 async function runOne(browser, test) {
     const dir = path.join(OUT, test.id);
     fs.mkdirSync(dir, { recursive: true });
-    const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, acceptDownloads: true });
+    // Dates on the page and in file names in Hong Kong time.
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, acceptDownloads: true, timezoneId: 'Asia/Hong_Kong' });
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));

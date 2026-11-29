@@ -1,72 +1,78 @@
-# Science Fair & long-term — NeuroFocus Lab
+# 創科展＋長遠計劃 — NeuroFocus Lab
 
-> Latest: 2026-11-29 · related: [TALE.md](TALE.md) · [README](../README.md)
+> 最後更新：2026-11-30（一）01:30 香港時間　相關：[TALE.md](TALE.md)・[README](../README.md)
 
-## To-do
-| # | Task | Owner | Done |
+## 一、To-do
+
+| # | 事項 | 負責 | 完成 |
 |---|---|---|---|
-| 1 | Windows + MindWave 2 working end to end（[README › 排解問題](../README.md#3-排解問題)） | Steven | ☐ |
-| 2 | Consent form（student + parent, nickname only, data deletable） | Jaslene | ☐ |
-| 3 | Fix the study protocol below and write it down **before** collecting data | Wong Yu | ☐ |
-| 4 | Collect **n ≈ 40**（≥ 20 per order） | All | ☐ |
-| 5 | Analysis（paired tests, see below） | Wong Yu · Steven | ☐ |
-| 6 | Hardware-independent bridge（Web Serial / BrainFlow） | Steven | ☐ |
-| 7 | *During study*: reminder + breathing in Lab | Steven | ☐ |
-| 8 | *After study*: trend page + study–break schedule | Steven | ☐ |
-| 9 | Two-week re-test（habit loop） | All | ☐ |
+| 1 | Windows＋MindWave 2 全流程試通（[README › 排解問題](../README.md#3-排解問題)） | Steven | ☐ |
+| 2 | 同意書（學生＋家長；只用暱稱；數據可隨時刪除） | Jaslene | ☐ |
+| 3 | **收數據之前**寫低下面嘅實驗 protocol | Wong Yu | ☐ |
+| 4 | 收集約 40 人數據（每種次序最少 20 人） | 全組 | ☐ |
+| 5 | 數據分析（配對檢定，見下） | Wong Yu、Steven | ☐ |
+| 6 | 唔揀硬件嘅連接（Web Serial／BrainFlow） | Steven | ☐ |
+| 7 | 溫習中：Lab 版提示＋呼吸 | Steven | ☐ |
+| 8 | 溫習後：趨勢頁＋溫習－休息時間表 | Steven | ☐ |
+| 9 | 兩星期後重測（習慣循環） | 全組 | ☐ |
 
-## Study protocol（n ≈ 40）
-| Item | Plan |
+## 二、實驗 protocol（n ≈ 40）
+
+| 項目 | 計劃 |
 |---|---|
-| Design | Within-subject: every student does A and B; order balanced by the site（2:2 blocks） |
-| Comparisons | Main: phone on desk vs put away. Optional: lyrics vs no lyrics |
-| Measure | Continuous 15 + 5 + 15 min（real study）**or** colour-word 90 s × 2（short sessions） — choose one and keep it for everyone |
-| Input | Windows + MindWave 2 only; fallback **off**; demo / camera runs excluded |
-| Outcomes | Focus mean, own index（β / (θ+α)）, self-rating, task accuracy / RT（colour-word only） |
-| Exclusion | Part with < ⅔ good-signal seconds → brainwaves excluded for that student（self-rating kept）; report how many |
-| Power | Paired design, n = 40 detects a medium effect（dz ≈ 0.45）with ~80 % power at α = 0.05 |
-| Analysis | Paired t-test（or Wilcoxon if skewed）per outcome; report effect size + 95 % CI; check order effect（A-first vs B-first） |
-| Reporting | All runs, including weak-signal and null results; no "proof" wording |
+| 設計 | 受試者內設計：每人做 A 同 B 兩個情況；次序由網站 2:2 平衡 |
+| 比較 | 主要：手機喺枱 vs 收起；可選：有歌詞 vs 冇歌詞 |
+| 量度 | 持續量度 15＋5＋15 分鐘（真溫習）**或者**顏色文字題 90 秒 × 2（短時間）；揀定一種，全部人都用同一種 |
+| 輸入 | 只用 Windows＋MindWave 2；EEG 後備**關閉**；示範同鏡頭數據唔計 |
+| 結果指標 | 平均專注分數、自家指數 β／(θ+α)、自評；顏色文字題另計答啱率同反應時間 |
+| 剔除 | 某段良好訊號少過 ⅔ → 嗰個人嘅腦電波唔計（自評保留）；要報告剔除咗幾多人 |
+| 統計力 | 配對設計 n = 40，大約可以偵測中等效應（dz ≈ 0.45），power 約 80%，α = 0.05 |
+| 分析 | 每個指標做配對 t 檢定（數據偏斜就用 Wilcoxon）；報效應量＋95% 信賴區間；檢查次序效應（A 先 vs B 先） |
+| 匯報 | 全部報告，包括訊號差同冇差異嘅結果；唔用「證明」字眼 |
 
-Data files: `summary` / `study-summary` CSV per account → merge in Sheets / Python.
+數據檔：每個帳戶匯出 `summary`／`study-summary` CSV，再喺 Google Sheets 或者 Python 合併。
 
-## Hardware & cross-platform
-| Device | Open? | Platforms | Approx. price* | Fit |
+## 三、硬件同跨裝置
+
+| 裝置 | 開源程度 | 平台 | 大約價錢* | 評價 |
 |---|---|---|---|---|
-| MindWave Mobile 2（current） | Protocol public, algorithm closed | Windows, Linux, Android（not macOS） | ~US$100–150 | Cheapest; 1 sensor; "attention" is a black box |
-| Muse 2 / Muse S | Closed, open SDK / `muse-js` | Win / Mac / Android / iOS（BLE, Web Bluetooth in Chrome） | ~US$250 | Best cross-device value; 4 channels |
-| OpenBCI Ganglion | Hardware + software open | Win / Mac / Linux（BLE） | ~US$500 + electrodes | Best open option for a school lab |
-| OpenBCI Cyton | Fully open | Win / Mac / Linux | ~US$1,000+ | Research grade, 8–16 channels |
-| PiEEG / HackEEG / FreeEEG32 | Open hardware | Raspberry Pi / Arduino | varies（DIY） | STEAM build project, soldering needed |
+| MindWave Mobile 2（而家用緊） | 協議公開，演算法閉源 | Windows、Linux、Android（macOS 唔得） | ~US$100–150 | 最平；單一電極；attention 係黑盒 |
+| Muse 2／Muse S | 閉源，但有 SDK 同 `muse-js` | Win／Mac／Android／iOS（BLE；Chrome 可用 Web Bluetooth） | ~US$250 | 跨裝置性價比最高；4 通道 |
+| OpenBCI Ganglion | 硬件＋軟件全開源 | Win／Mac／Linux（BLE） | ~US$500＋電極 | 學校實驗室最佳開源選擇 |
+| OpenBCI Cyton | 全開源 | Win／Mac／Linux | ~US$1,000+ | 研究級，8–16 通道 |
+| PiEEG／HackEEG／FreeEEG32 | 開源硬件 | Raspberry Pi／Arduino | 視乎自己砌 | 適合 STEAM 深度項目，要焊接 |
 
-\*Check current prices on the makers' sites.
+\*以官網最新價錢為準。
 
-Path: keep MindWave for the Science Fair → add **BrainFlow**（open source, one API for OpenBCI, Muse and others）or **Web Serial / Web Bluetooth** in Chrome → no Python bridge, works on Mac.
+路線：創科展前繼續用 MindWave → 之後加 **BrainFlow**（開源，一套 API 支援 OpenBCI、Muse 等）或者 Chrome 嘅 **Web Serial／Web Bluetooth** → 唔使 Python bridge，Mac 都用到。
 
-## Features roadmap
-| Stage | Feature | Status |
+## 四、功能路線
+
+| 階段 | 功能 | 狀態 |
 |---|---|---|
-| Before study | Comparisons（phone / lyrics / music / custom） | ✅ |
-| Before study | More presets（noise, tidy desk, study time） | ☐ |
-| During study | Continuous measurement + markers + autosave | ✅ |
-| During study | Gentle reminder + 30 s breathing when focus keeps dropping | ☐（exists in old training mode） |
-| During study | No-headband mode: timer + self-rating | ☐ |
-| After study | Trend over weeks, personalised study–break schedule | ☐ |
-| After study | Two-week re-test of the same question | ☐ |
+| 溫習前 | 比較：手機／歌詞／音樂／自訂 | ✅ |
+| 溫習前 | 更多預設：噪音、整齊枱面、溫習時段 | ☐ |
+| 溫習中 | 持續量度＋事件標記＋自動儲存 | ✅ |
+| 溫習中 | 專注持續下跌時溫和提示＋30 秒呼吸 | ☐（舊版訓練模式有） |
+| 溫習中 | 唔戴頭帶：計時＋自評 | ☐ |
+| 溫習後 | 幾個星期嘅趨勢、個人化溫習－休息時間表 | ☐ |
+| 溫習後 | 兩星期後重測同一條問題 | ☐ |
 
-## Positioning
-- For students, self-directed: the student chooses, owns and deletes the data; teachers don't see individual results.
-- Not a medical device; no diagnosis.
-- Competitors: Neurable MW75 Neuro（≈US$700, office workers）, Muse, Neurosity Crown — ours: low cost, personal experiments, honest reporting.
+## 五、定位
 
-## Self-assessment（/100, 2026-11-29）
-| Area | Now | Target（SF） | What moves it |
+- 學生自主：學生揀、學生擁有、學生可以刪除數據；老師睇唔到個人結果。
+- 唔係醫療儀器，唔做診斷。
+- 競爭對手：Neurable MW75 Neuro（約 US$700，對象係上班族）、Muse、Neurosity Crown。我哋嘅分別：低成本、個人小實驗、誠實匯報。
+
+## 六、自我評分（滿分 100，2026-11-30 香港時間）
+
+| 方面 | 而家 | 創科展目標 | 點樣提升 |
 |---|---|---|---|
-| Problem & idea | 80 | 85 | Survey of students' real distractions |
-| Technical build | 85 | 90 | Hardware-independent bridge |
-| Method | 70 | 85 | Protocol above, written before data |
-| Data & results | 30 | 80 | n ≈ 40 real EEG |
-| Honesty & transparency | 90 | 90 | Keep labels（fallback, prediction） |
-| UX & design | 80 | 85 | Fewer choices on first use |
-| Market & impact | 55 | 70 | Cross-device + school trial |
-| **Overall** | **≈70** | **≈84** | |
+| 問題同點子 | 80 | 85 | 問卷調查學生真正嘅分心來源 |
+| 技術實作 | 85 | 90 | 唔揀硬件嘅連接 |
+| 實驗方法 | 70 | 85 | 收數據前寫定上面嘅 protocol |
+| 數據同結果 | 30 | 80 | 約 40 人真 EEG 數據 |
+| 誠信同透明度 | 90 | 90 | 保留「後備」、「預測」標示 |
+| 介面同用戶體驗 | 80 | 85 | 第一次使用時減少選擇 |
+| 市場同影響 | 55 | 70 | 跨裝置＋學校試行 |
+| **整體** | **約 70** | **約 84** | |
