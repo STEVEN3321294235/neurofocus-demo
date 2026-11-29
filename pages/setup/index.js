@@ -29,6 +29,13 @@ let studyPrefsApplied = false;
 // there, so the other modes stay reachable.
 let resumeOffered = false;
 
+// "If the headband sends nothing, use the simulated curve" (remembered on
+// this computer; off unless switched on).
+const EEG_FALLBACK_KEY = 'nf_lab_eeg_fallback';
+function readEegFallback() {
+    try { return localStorage.getItem(EEG_FALLBACK_KEY) === '1'; } catch (e) { return false; }
+}
+
 function clampInt(value, [lo, hi], fallback) {
     const n = Math.round(Number(value));
     return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : fallback;
@@ -311,6 +318,11 @@ function renderModeStep(state = getState()) {
                     <span>${t('setup_mode_demo_desc')}</span>
                 </button>` : ''}
             </div>
+            ${lab ? `
+            <label class="lab-fallback" data-lab-fallback>
+                <input type="checkbox" data-eeg-fallback ${readEegFallback() ? 'checked' : ''}>
+                <span>${t('setup_eeg_fallback')}</span>
+            </label>` : ''}
             <div class="mode-helper-card">
                 <div id="mode-selection-helper-title" class="mode-helper-title">${t('setup_helper_title')}</div>
                 <div id="mode-selection-helper-detail" class="mode-helper-detail">${t('setup_helper_desc')}</div>
@@ -632,6 +644,11 @@ export default {
             bindLength('[data-switch-min]', 'labSwitchMin', SWITCH_MIN_RANGE, 5);
         }
 
+        // --- Experiment: headband fallback switch ---
+        root.querySelector('[data-eeg-fallback]')?.addEventListener('change', (e) => {
+            try { localStorage.setItem(EEG_FALLBACK_KEY, e.target.checked ? '1' : '0'); } catch (err) { /* best-effort */ }
+        });
+
         // --- Experiment: what to compare ---
         const varPicker = root.querySelector('[data-lab-variable-picker]');
         if (varPicker) {
@@ -932,6 +949,7 @@ export default {
                 labDemoBtn.disabled = true;
                 stopCameraPreview();
                 setState({
+                    labFellBack: false,
                     inputMode: 'simulation',
                     focusSource: 'simulation-fallback',
                     cameraConsent: 'denied'
@@ -943,6 +961,7 @@ export default {
         root.querySelectorAll('[data-mode]').forEach((button) => {
             button.addEventListener('click', async () => {
                 const mode = button.dataset.mode;
+                setState({ labFellBack: false });
                 const message = root.querySelector('#mode-selection-helper-detail');
                 const title = root.querySelector('#mode-selection-helper-title');
 
@@ -962,6 +981,19 @@ export default {
                         if (title) title.textContent = t('setup_eeg_armed');
                         if (message) message.textContent = t('setup_eeg_searching');
                         const eegResult = await activateEEGMode();
+                        if (!eegResult?.ok && isLabFlow() && readEegFallback()) {
+                            // Headband chosen but nothing arrived: carry on with
+                            // the simulated curve; the results page says so.
+                            await disposeMode();
+                            setState({
+                                inputMode: 'simulation',
+                                focusSource: 'simulation-fallback',
+                                cameraConsent: 'denied',
+                                labFellBack: true
+                            });
+                            await launchLabGame();
+                            return;
+                        }
                         if (!eegResult?.ok) {
                             if (eegResult?.reason === 'no-live-data' || eegResult?.reason === 'bridge-unavailable') {
                                 const skipNow = window.confirm(`${t('setup_eeg_skip_desc')}\n\n${t('setup_eeg_skip')}`);

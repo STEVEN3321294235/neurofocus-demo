@@ -319,6 +319,7 @@ export default {
                 switchSec: Math.round(Number(state.labSwitchMin || 5) * 60),
                 resume,
                 variable,
+                fellBack: Boolean(state.labFellBack),
                 onFinish: () => {
                     setState({ labResume: false });
                     router.navigate('lab-results');

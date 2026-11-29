@@ -35,7 +35,10 @@ const condName = (cond) => (activeLabels ? activeLabels[cond] : t(cond === 'on' 
 // One short line saying which input was used, when it was not the headband.
 function inputNote(session) {
     if (session.source === 'eeg') return '';
-    return `<p class="nb-source-note" data-source-note="${esc(session.source)}">${esc(t(session.source === 'camera' ? 'labres_source_camera' : 'labres_source_demo'))}</p>`;
+    const key = session.fallback === 'eeg'
+        ? 'labres_source_fallback'
+        : (session.source === 'camera' ? 'labres_source_camera' : 'labres_source_demo');
+    return `<p class="nb-source-note" data-source-note="${esc(session.fallback === 'eeg' ? 'fallback' : session.source)}">${esc(t(key))}</p>`;
 }
 
 function exportExtrasHTML() {

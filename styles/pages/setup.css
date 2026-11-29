@@ -1040,3 +1040,20 @@
     font: inherit;
     font-size: 0.875rem;
 }
+
+/* ---- Experiment: headband fallback switch ---------------------------------- */
+.page-setup.nb-page .lab-fallback {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    margin-top: 0.7rem;
+    color: var(--nb-muted);
+    font-size: 0.8125rem;
+    line-height: 1.4;
+    cursor: pointer;
+}
+
+.page-setup.nb-page .lab-fallback input {
+    margin-top: 0.15rem;
+    accent-color: var(--nb-accent);
+}

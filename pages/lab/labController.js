@@ -90,7 +90,7 @@ const AUTOSAVE_EVERY_MS = 10000;
 export function createLabController({
     root, runtime, mode, user, lang, onFinish, onQuickAgain, onQuickFull, onHome,
     measure = 'stroop', condSec = LAB_RULES.studySegmentMin * 60, switchSec = LAB_RULES.studySwitchMin * 60,
-    resume = null, onExit, variable = null
+    resume = null, onExit, variable = null, fellBack = false
 }) {
     // What is compared. null or 'phone' = the original phone comparison.
     const customVar = variable && variable.id !== 'phone' ? variable : null;
@@ -802,6 +802,7 @@ export function createLabController({
         };
         if (dev) record.dev = true;
         if (customVar) record.variable = { id: customVar.id, question: customVar.question, on: customVar.on, off: customVar.off };
+        if (fellBack && source === 'demo') record.fallback = 'eeg';
         saveSession(record);
         // Shortened runs (?labfast=1 rehearsal, ?fast=1 test run) never use up
         // an order: the 2:2 balance counts real-length tests only.
@@ -1240,6 +1241,7 @@ export function createLabController({
             fast,
             ...(dev ? { dev: true } : {}),
             ...(customVar ? { variable: { id: customVar.id, question: customVar.question, on: customVar.on, off: customVar.off } } : {}),
+            ...(fellBack && source === 'demo' ? { fallback: 'eeg' } : {}),
             segmentSec: study.segSec,
             switchSec: study.swSec,
             minuteSec: study.binSec,

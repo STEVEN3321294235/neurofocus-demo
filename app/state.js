@@ -24,7 +24,12 @@ const state = {
     labCustom: { q: '', a: '', b: '' },
     labSwitchMin: 5,
     // Set when carrying on an unfinished study test after a crash or reload.
-    labResume: false
+    labResume: false,
+    // Experiment: when the headband sends nothing, carry on with the simulated
+    // curve instead of stopping (a choice in Setup, off by default). The
+    // results then say so. labFellBack marks the test where it happened.
+    labEegFallback: false,
+    labFellBack: false
 };
 
 const listeners = new Set();
@@ -59,6 +64,7 @@ export function resetFlowState() {
         studySubject: null,
         studyDepth: null,
         labMeasure: 'stroop',
-        labResume: false
+        labResume: false,
+        labFellBack: false
     });
 }
