@@ -80,7 +80,7 @@ Q&A 分工：技術 → Steven｜數據及試行 → Wong Yu｜整體方向 → 
 
 | 資料夾 | 內容（[TALE-Pilot-results/](../TALE-Pilot-results/)） |
 |---|---|
-| [T0/](../TALE-Pilot-results/T0/) | 手機第 1 次：自評圖 6 → 8 |
+| [T0/](../TALE-Pilot-results/T0/) | 手機第 1 次：自評圖 6 → 8；結果頁截圖（示範模式，腦電波係隨機數） |
 | [T1/](../TALE-Pilot-results/T1/) | 手機第 2 次：自評圖 6 → 7；結果頁截圖（模擬腦電波）；3 個 CSV |
 | [T2/](../TALE-Pilot-results/T2/) | 歌詞：自評圖 3 → 5；預測圖（只放假設）；結果頁截圖（模擬腦電波）；3 個 CSV |
 | [Summary/](../TALE-Pilot-results/Summary/) | T0、T1、T2 自評比較圖 |
