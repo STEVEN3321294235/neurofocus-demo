@@ -40,7 +40,7 @@
 Q&A 分工：技術 → Steven｜數據及試行 → Wong Yu｜整體方向 → Tsz Yin｜設計及私隱 → Jaslene
 應答原則：先一句直答，再補一個例子；未測試過就講 "We haven't tested that yet"，切勿亂估。
 
-### 第 4 段 PPT 次序（Steven 手稿）
+### 第 4 段 PPT 次序（手稿）
 1. **Aim of experiment**：Pilot（Test 0）前預錄嘅 intro 短片，解釋實驗目的
 2. **Test 1**：手機喺枱 vs 收起（Google Slides）
 3. **Test 2**：有歌詞 vs 冇歌詞／專注音樂（Google Slides）
@@ -72,12 +72,12 @@ Q&A 分工：技術 → Steven｜數據及試行 → Wong Yu｜整體方向 → 
 
 | 測試 | 日期 | 問題 | 每段 | 自評 A → B（真數據） | 腦電波 |
 |---|---|---|---|---|---|
-| Test 0 | 11/29 | 手機喺枱 → 收起 | 15 分鐘 | **6 → 8** | 示範模式（模擬），唔計 |
-| Test 1 | 11/29 | 手機喺枱 → 收起 | 15 分鐘 | **6 → 8**（待確認） | EEG 後備（模擬），唔計 |
-| Test 2 | 11/29 | 有歌詞 → 冇歌詞／專注音樂 | 15 分鐘 | **3 → 5** | EEG 後備（模擬），唔計 |
+| Test 0 | 11/29 | 手機喺枱 → 收起 | 15 分鐘 | **6 → 8** | 示範模式，唔計 |
+| Test 1 | 11/29 | 手機喺枱 → 收起 | 15 分鐘 | **6 → 8**（待確認） | EEG 後備，唔計 |
+| Test 2 | 11/29 | 有歌詞 → 冇歌詞／專注音樂 | 15 分鐘 | **3 → 5** | EEG 後備，唔計 |
 
 - 三次自評都係「冇干擾嗰段」高 2 分，方向同假設一致；每個測試 1 人，**只算初步跡象**。
-- 頭帶連唔到 MacBook，所以腦電波全部係模擬：Test 0 嘅 73 vs 72 係隨機數，Test 1／2 嘅曲線係預設示範，**全部唔可以當結果講**。
+- 頭帶failed，所以腦電波全部係simulated：Test 0 嘅 73 vs 72 係隨機數，Test 1／2 嘅曲線係推算並有極大誤差，**全部唔可以當結果講**。
 - Test 2 預測（研究者估計，未經量度）：有歌詞約 60、冇歌詞約 71。
 
 | 素材 | 位置 |
@@ -136,11 +136,11 @@ To be clear: the "before" test and the fifteen-minute study measurement are full
 
 （Intro 短片：實驗目的）
 
-On Sunday, we ran a pilot of our product with three study sessions. Each session had two fifteen-minute parts of real studying, with a five-minute switch in between, and a self-rating after each part.
+On Sunday, we ran a pilot of our product with three study sessions. Each session had two fifteen-minute parts of real studying, with a custom break time in between, and a self-rating after each part.
 
-Test 1 asked: does a phone on the desk make it harder to focus? In one part, the phone was on the desk, face down and silent. In the other, it was put away in a bag.
+Test 1 asked: Does a phone on the desk make it harder to focus? In one part, the phone was on the desk, face down and silent. In the other, it was put away in a bag.
 
-Test 2 asked: does music with lyrics make it harder to focus? In one part, the student listened to songs with lyrics. In the other, music without lyrics, or focus music.
+Test 2 asked: Does music with lyrics make it harder to focus? In one part, the student listened to songs with lyrics. In the other, music without lyrics, or focus music.
 
 （短片＋過程相片）
 
