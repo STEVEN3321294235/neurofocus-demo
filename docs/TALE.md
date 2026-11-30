@@ -13,7 +13,7 @@
 | 11/30（一）夜 | 全組網上對稿一次 | 全組 | ☐ |
 | 12/1（二） | 交第 4 段 PPT（Pilot with Videos & Photos) | Steven | ☐ |
 | 12/1（二） | 投影片定稿 | 全組 | ☐ |
-| 12/2（三） | 回校連片連 PPT 完整 Rehearsal ＋10 分鐘 Q&A Prap. | 全組 | ☐ |
+| 12/2（三） | 回校連片連 PPT 完整 Rehearsal ＋10 分鐘 Q&A Prep. | 全組 | ☐ |
 | 12/3（四） | 09:30 Test，10:00 正式開始 | 全組 | ☐ |
 
 ---
@@ -75,7 +75,7 @@ Q&A 分工：技術 → Steven｜數據及試行 → Wong Yu｜整體方向 → 
 | Test 2 | 11/29 | 有歌詞 → 冇歌詞／專注音樂 | 15 分鐘 | **3 → 5** | EEG 後備，唔計 |
 
 - 自評都係「冇干擾嗰段」高 1 / 2 分，方向同假設一致；每個測試 1 人，**只算初步跡象**。
-- 頭帶failed，所以腦電波全部係simulated：Test 0 嘅 73 vs 72 係隨機數，Test 1／2 嘅曲線係推算並有極大誤差，**全部唔可以當結果講**。
+- 頭帶failed，所以腦電波全部係simulated：Test 0 嘅 73 vs 72 係隨機數，Test 1／2 嘅曲線係預設示範（唔係由數據推算），**全部唔可以當結果講**。
 - Test 2 預測（研究者估計，未經量度）：有歌詞約 60、冇歌詞約 71。
 
 | 素材 | 位置 |
@@ -153,7 +153,7 @@ Here are the results of Test 2, one session.（結果圖）
 ### 5. 結果、結論同點樣誠實咁睇結果｜Wong Yu（2:30）
 重點：T1、T2 結論；三重指標、嚴格訊號門檻、只與自己比較；pilot 照實講
 
-**Conclusion of Test 1**：In both sessions, the student rated their focus two points higher with the phone put away: six with the phone on the desk, eight without it.
+**Conclusion of Test 1**：In both sessions, the student rated their focus higher with the phone put away: from six to eight in the first session, and from six to seven in the second.
 
 **Conclusion of Test 2**：The student rated their focus three with lyrics and five without lyrics, again two points higher without the distraction.
 
@@ -163,7 +163,7 @@ If all three point the same way, we tell you. If they don't, we tell you that to
 
 We're also strict about the signal. The headband has only one sensor, on your forehead, so blinking or frowning can mess up the reading. If fewer than 60 of the 90 seconds have a good signal, we don't count the brainwave part at all. For a fifteen-minute study session, it's two thirds of the time.
 
-And we need to be honest about this pilot. The headband didn't connect to our MacBook, so the system switched to simulated brainwaves, and we only count the self-ratings. Three sessions, one person each time, prove nothing yet. What it does show is that the whole process works, and it told us exactly what to fix: we'll use a Windows laptop for the real headband, and test about forty students before the Science Fair.
+And we need to be honest about this pilot. The headband didn't connect to our MacBook, so the system switched to simulated brainwaves, and we only count the self-ratings. Three sessions, one person each time, prove nothing yet. What they do show is that the whole process works, and it told us exactly what to fix: we'll use a Windows laptop for the real headband, and test about forty students before the Science Fair.
 
 ### 6. 私隱+我哋嘅分別｜Jaslene（2:00）
 重點：內地學校例子、反向設計、對比 Neurable、產品限制

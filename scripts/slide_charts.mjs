@@ -69,6 +69,37 @@ function ratingChart({ test, question, a, b }) {
     });
 }
 
+// ---- self-rating bars for several sessions of the same test ---------------
+function groupedRatingChart({ test, question, aName, bName, sessions }) {
+    const W = 816, H = 320, m = { top: 18, right: 20, bottom: 56, left: 40 };
+    const iw = W - m.left - m.right, ih = H - m.top - m.bottom;
+    const y = (v) => m.top + ih - (v / 10) * ih;
+    const barW = 96, gap = 2, groupW = iw / sessions.length;
+    let svg = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="display:block">`;
+    [0, 2, 4, 6, 8, 10].forEach((v) => {
+        svg += `<line x1="${m.left}" x2="${W - m.right}" y1="${y(v)}" y2="${y(v)}" stroke="${C.rule}" stroke-width="1"/>`;
+        svg += `<text x="${m.left - 10}" y="${y(v) + 4}" text-anchor="end" font-family='${MONO}' font-size="12" fill="${C.faint}">${v}</text>`;
+    });
+    sessions.forEach((sess, g) => {
+        const cx = m.left + groupW * (g + 0.5);
+        [[sess.a, C.a, cx - barW - gap / 2], [sess.b, C.b, cx + gap / 2]].forEach(([value, color, x]) => {
+            const top = y(value);
+            svg += `<path d="M${x} ${y(0)}V${top + 4}Q${x} ${top} ${x + 4} ${top}H${x + barW - 4}Q${x + barW} ${top} ${x + barW} ${top + 4}V${y(0)}Z" fill="${color}"/>`;
+            svg += `<text x="${x + barW / 2}" y="${top - 10}" text-anchor="middle" font-family='${MONO}' font-size="20" font-weight="600" fill="${C.ink}">${value}</text>`;
+        });
+        svg += `<text x="${cx}" y="${y(0) + 24}" text-anchor="middle" font-size="15" fill="${C.ink}">${esc(sess.label)}</text>`;
+    });
+    svg += `<line x1="${m.left}" x2="${W - m.right}" y1="${y(0)}" y2="${y(0)}" stroke="${C.faint}" stroke-width="1"/>`;
+    svg += '</svg>';
+    return frame({
+        title: `${test} · How focused did it feel? (self-rating, 1–10)`,
+        subtitle: question,
+        legend: [{ swatch: boxSwatch(C.a), label: aName }, { swatch: boxSwatch(C.b), label: bName }],
+        svg,
+        note: `Pilot, 29 Nov 2026 · ${sessions.length} sessions, one participant each (n = ${sessions.length}) · 15-minute study parts · self-rating after each part. A first sign, not proof.`
+    });
+}
+
 // ---- prediction: two flat dashed lines over 15 minutes --------------------
 function predictionChart({ test, question, a, b }) {
     const W = 816, H = 320, m = { top: 18, right: 230, bottom: 44, left: 40 };
@@ -99,9 +130,10 @@ function predictionChart({ test, question, a, b }) {
 }
 
 const CHARTS = {
-    'ratings-test1.png': ratingChart({
+    'ratings-test1.png': groupedRatingChart({
         test: 'Test 1', question: 'Does a phone on my desk make it harder to focus?',
-        a: { name: 'Phone on the desk', value: 6 }, b: { name: 'Phone put away', value: 8 }
+        aName: 'Phone on the desk', bName: 'Phone put away',
+        sessions: [{ label: 'Session 1 (Test 0)', a: 6, b: 8 }, { label: 'Session 2 (Test 1)', a: 6, b: 7 }]
     }),
     'ratings-test2.png': ratingChart({
         test: 'Test 2', question: 'Does music with lyrics make it harder to focus?',

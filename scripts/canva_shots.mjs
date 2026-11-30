@@ -27,7 +27,7 @@ const FAST = process.argv.includes('--fast');
 
 // Self-ratings from the pilot (1-10). 'on' = condition A, 'off' = condition B.
 const TESTS = [
-    { id: 'test1-phone', variable: 'phone', ratings: { on: 6, off: 8 } },
+    { id: 'test1-phone', variable: 'phone', ratings: { on: 6, off: 7 } },
     { id: 'test2-lyrics', variable: 'lyrics', ratings: { on: 3, off: 5 } }
 ];
 
