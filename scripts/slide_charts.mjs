@@ -70,7 +70,7 @@ function ratingChart({ test, question, a, b }) {
 }
 
 // ---- self-rating bars for several sessions of the same test ---------------
-function groupedRatingChart({ test, question, aName, bName, sessions }) {
+function groupedRatingChart({ test, question, aName, bName, sessions, note = null }) {
     const W = 816, H = 320, m = { top: 18, right: 20, bottom: 56, left: 40 };
     const iw = W - m.left - m.right, ih = H - m.top - m.bottom;
     const y = (v) => m.top + ih - (v / 10) * ih;
@@ -96,7 +96,7 @@ function groupedRatingChart({ test, question, aName, bName, sessions }) {
         subtitle: question,
         legend: [{ swatch: boxSwatch(C.a), label: aName }, { swatch: boxSwatch(C.b), label: bName }],
         svg,
-        note: `Pilot, 29 Nov 2026 · ${sessions.length} sessions, one participant each (n = ${sessions.length}) · 15-minute study parts · self-rating after each part. A first sign, not proof.`
+        note: note || `Pilot, 29 Nov 2026 · ${sessions.length} sessions, one participant each (n = ${sessions.length}) · 15-minute study parts · self-rating after each part. A first sign, not proof.`
     });
 }
 
@@ -129,6 +129,33 @@ function predictionChart({ test, question, a, b }) {
     });
 }
 
+// T0-T3: the four charts to send to the team (one file each, in canva-export/send/).
+//   T0 phone, session 1   T1 phone, session 2   T2 lyrics   T3 all three sessions
+const SEND = {
+    'T0-phone-session1.png': ratingChart({
+        test: 'T0 · Phone', question: 'Does a phone on my desk make it harder to focus?',
+        a: { name: 'Phone on the desk', value: 6 }, b: { name: 'Phone put away', value: 8 }
+    }),
+    'T1-phone-session2.png': ratingChart({
+        test: 'T1 · Phone', question: 'Does a phone on my desk make it harder to focus?',
+        a: { name: 'Phone on the desk', value: 6 }, b: { name: 'Phone put away', value: 7 }
+    }),
+    'T2-lyrics.png': ratingChart({
+        test: 'T2 · Lyrics', question: 'Does music with lyrics make it harder to focus?',
+        a: { name: 'Music with lyrics', value: 3 }, b: { name: 'No lyrics / focus music', value: 5 }
+    }),
+    'T3-all-sessions.png': groupedRatingChart({
+        test: 'T3 · All pilot sessions', question: 'Self-rating, with and without the distraction',
+        note: 'Pilot, 29 Nov 2026 · 3 sessions from 2 students (T0 and T1 two students; T2 one of them) · 15-minute study parts · self-rating after each part. A first sign, not proof.',
+        aName: 'With the distraction', bName: 'Without the distraction',
+        sessions: [
+            { label: 'T0 · Phone', a: 6, b: 8 },
+            { label: 'T1 · Phone', a: 6, b: 7 },
+            { label: 'T2 · Lyrics', a: 3, b: 5 }
+        ]
+    })
+};
+
 const CHARTS = {
     'ratings-test1.png': groupedRatingChart({
         test: 'Test 1', question: 'Does a phone on my desk make it harder to focus?',
@@ -149,7 +176,8 @@ const fontCss = fs.readFileSync(path.resolve('vendor/fonts/source-serif-4/source
     .replace(/url\((['"]?)(?!data:)([^'")]+)\1\)/g, (all, q, file) => `url("file://${path.resolve('vendor/fonts/source-serif-4', file)}")`);
 const browser = await chromium.launch();
 const page = await browser.newPage({ deviceScaleFactor: 2 });
-for (const [name, html] of Object.entries(CHARTS)) {
+for (const [name, html] of [...Object.entries(CHARTS), ...Object.entries(SEND).map(([n, h]) => [`send/${n}`, h])]) {
+    fs.mkdirSync(path.dirname(path.join(OUT, name)), { recursive: true });
     await page.setContent(`<!doctype html><html><head><meta charset="utf-8"><style>${fontCss} body{margin:0;padding:20px;background:#eef3f9}</style></head><body>${html}</body></html>`);
     await page.waitForTimeout(300);
     await (await page.$('#chart')).screenshot({ path: path.join(OUT, name) });

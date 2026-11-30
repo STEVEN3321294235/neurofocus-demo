@@ -62,7 +62,7 @@ Q&A 分工：技術 → Steven｜數據及試行 → Wong Yu｜整體方向 → 
 
 **三樣量度**：答題表現（只限顏色文字題）、腦電波、自評。
 **點樣保持誠實**：訊號唔夠（少過 ⅔ 時間）就唔計腦電波；只同自己比較；模擬數據一定標明。
-**硬件**：MindWave Mobile 2（約 US$100）＋ Windows 手提電腦；Mac 收唔到數據。
+**硬件**：MindWave Mobile 2（約 US$100）＋手提電腦。11/29 當日 Windows 同 Mac 都連唔到頭帶，原因未查清（電池、連接埠、藍牙），之後逐樣排查。
 
 ---
 
@@ -163,7 +163,7 @@ If all three point the same way, we tell you. If they don't, we tell you that to
 
 We're also strict about the signal. The headband has only one sensor, on your forehead, so blinking or frowning can mess up the reading. If fewer than 60 of the 90 seconds have a good signal, we don't count the brainwave part at all. For a fifteen-minute study session, it's two thirds of the time.
 
-And we need to be honest about this pilot. The headband didn't connect to our MacBook, so the system switched to simulated brainwaves, and we only count the self-ratings. Three sessions from two students prove nothing yet. What they do show is that the whole process works, and it told us exactly what to fix: we'll use a Windows laptop for the real headband, and test about forty students before the Science Fair.
+And we need to be honest about this pilot. On the day, the headband wouldn't connect to our laptops, so the brainwave charts you see are simulated, and we only count the self-ratings. Three sessions from two students prove nothing yet. What they do show is that the whole process works, and they pointed us to what to improve: a more reliable headband connection, and more students to test.
 
 ### 6. 私隱+我哋嘅分別｜Jaslene（2:00）
 重點：內地學校例子、反向設計、對比 Neurable、產品限制
@@ -189,7 +189,7 @@ After studying: tracking your focus over weeks, and suggesting a study-and-break
 
 The key idea is a habit loop. Your result gives you one small change to try, like "put your phone in another room." You try it for two weeks. Then you test the same question again and see if the difference is still there. That way, a habit is backed by your own data.
 
-Before the Science Fair, we'll test about forty students with a Windows laptop and the real headband. And honestly, whether this helps in the long run is something we still need to prove. That's our next big step.
+Once the connection is fixed, we'll test about forty students with the real headband before the Science Fair. And honestly, whether this helps in the long run is something we still need to prove. That's our next big step.
 
 ### 8. Conclusion｜Tsz Yin（2:00）
 重點：呼應開場問題，扣緊 TALE 主題（年輕人以科技改善社會）
