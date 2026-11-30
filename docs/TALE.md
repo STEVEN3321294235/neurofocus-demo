@@ -66,15 +66,15 @@ Q&A 分工：技術 → Steven｜數據及試行 → Wong Yu｜整體方向 → 
 
 ---
 
-## 四、Pilot result（n=3）
+## 四、Pilot result（3 次測試，2 位參加者）
 
 | 測試 | 日期 | 問題 | 每段 | 自評 A → B（真數據） | 腦電波 |
 |---|---|---|---|---|---|
-| Test 0 | 11/29 | 手機喺枱 → 收起 | 15 分鐘 | **6 → 8** | 示範模式，唔計 |
-| Test 1 | 11/29 | 手機喺枱 → 收起 | 15 分鐘 | **6 → 7** | EEG 後備，唔計 |
-| Test 2 | 11/29 | 有歌詞 → 冇歌詞／專注音樂 | 15 分鐘 | **3 → 5** | EEG 後備，唔計 |
+| Test 1 · 第 1 次（Test 0） | 11/29 | 手機喺枱 → 收起 | 15 分鐘 | **6 → 8**（參加者甲） | 示範模式，唔計 |
+| Test 1 · 第 2 次 | 11/29 | 手機喺枱 → 收起 | 15 分鐘 | **6 → 7**（參加者乙） | 頭帶冇數據，唔計 |
+| Test 2 | 11/29 | 有歌詞 → 冇歌詞／專注音樂 | 15 分鐘 | **3 → 5**（甲或乙其中一位） | 頭帶冇數據，唔計 |
 
-- 自評都係「冇干擾嗰段」高 1 / 2 分，方向同假設一致；每個測試 1 人，**只算初步跡象**。
+- 自評都係「冇干擾嗰段」高 1 / 2 分，方向同假設一致；Test 1 有 2 人（n=2），Test 2 有 1 人（n=1），**只算初步跡象**。
 - 頭帶failed，所以腦電波全部係simulated：Test 0 嘅 73 vs 72 係隨機數，Test 1／2 嘅曲線係預設示範（唔係由數據推算），**全部唔可以當結果講**。
 - Test 2 預測（研究者估計，未經量度）：有歌詞約 60、冇歌詞約 71。
 
@@ -163,7 +163,7 @@ If all three point the same way, we tell you. If they don't, we tell you that to
 
 We're also strict about the signal. The headband has only one sensor, on your forehead, so blinking or frowning can mess up the reading. If fewer than 60 of the 90 seconds have a good signal, we don't count the brainwave part at all. For a fifteen-minute study session, it's two thirds of the time.
 
-And we need to be honest about this pilot. The headband didn't connect to our MacBook, so the system switched to simulated brainwaves, and we only count the self-ratings. Three sessions, one person each time, prove nothing yet. What they do show is that the whole process works, and it told us exactly what to fix: we'll use a Windows laptop for the real headband, and test about forty students before the Science Fair.
+And we need to be honest about this pilot. The headband didn't connect to our MacBook, so the system switched to simulated brainwaves, and we only count the self-ratings. Three sessions from two students prove nothing yet. What they do show is that the whole process works, and it told us exactly what to fix: we'll use a Windows laptop for the real headband, and test about forty students before the Science Fair.
 
 ### 6. 私隱+我哋嘅分別｜Jaslene（2:00）
 重點：內地學校例子、反向設計、對比 Neurable、產品限制
@@ -228,7 +228,7 @@ In the end, our goal isn't to make students use our app forever. It's the opposi
 | Steven | Why a color-word test? Why 90 seconds? | It's a well-known way to test attention. 90 seconds gives about 50 questions, enough to average, and still short enough for students. |
 | Steven | Does it only work on Windows? | Only the small bridge program depends on the computer. Next we move to Web Serial or BrainFlow, so other computers and headbands work. |
 | Steven | Why a cheap single-sensor headband? | Low cost for students. We never trust its score alone and always compare it with self-rating and task performance. |
-| Wong Yu | Only one person per test? | It's a pilot to test the process. Before the Science Fair we'll test about forty students, each doing both situations in a balanced order. |
+| Wong Yu | Only two students? | It's a pilot to test the process. Before the Science Fair we'll test about forty students, each doing both situations in a balanced order. |
 | Wong Yu | Is 60 versus 71 your result? | No, it's our prediction. The next EEG test checks it. |
 | Wong Yu | Does it help in the long run? | We haven't proven that yet. That's what our next trial and the two-week re-test are for. |
 | Tsz Yin | How do you keep students using it? | Each result gives one small, concrete change. Two weeks later, they re-test the same question. A test only takes five minutes. |
