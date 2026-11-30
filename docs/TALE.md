@@ -1,11 +1,11 @@
 # TALE 2026 — NeuroFocus Lab 準備文件
 
-> 最後更新：2026-11-30（一）21:00 香港時間　相關：[SF_LONG_TERM.md](SF_LONG_TERM.md)・[README](../README.md)
-> 組員：Tsz Yin（Mag）、Jaslene、Steven、Wong Yu　老師：Ms Wong
+> 最後更新：2026-11-30（一）21:00 HKT
+> 組員：Tsz Yin（Mag）、Jaslene、Steven、Wong Yu (Tracy　老師：Ms Wong
 
 ---
 
-## 一、To-do（香港時間）
+## 一、To-do list
 
 | 日期 | 事項 | 負責 | 完成 |
 |---|---|---|---|
@@ -18,7 +18,7 @@
 
 ---
 
-## 二、TALE 當日流程｜12/3（四）
+## 二、TALE Flow｜12/3（四）
 
 - 09:30：115B 集合、試機；10:00–12:00：研討會正式開始
 - 總共 30 分鐘：20 分鐘 Presentation＋10 分鐘 Q&A
@@ -49,7 +49,7 @@ Q&A 分工：技術 → Steven｜數據及試行 → Wong Yu｜整體方向 → 
 
 ---
 
-## 三、項目大綱
+## 三、Project Outline
 
 **一句講晒**：NeuroFocus Lab 係一個溫習陪伴工具，幫中學生用自己嘅數據，搵出最易專心嘅環境。
 
@@ -66,7 +66,7 @@ Q&A 分工：技術 → Steven｜數據及試行 → Wong Yu｜整體方向 → 
 
 ---
 
-## 四、Pilot 結果（n=3）
+## 四、Pilot result（n=3）
 
 | 測試 | 日期 | 問題 | 每段 | 自評 A → B（真數據） | 腦電波 |
 |---|---|---|---|---|---|
@@ -88,7 +88,7 @@ Q&A 分工：技術 → Steven｜數據及試行 → Wong Yu｜整體方向 → 
 
 ---
 
-## 五、英文講稿（11/30 最新）
+## 五、English Script（11/30 最新）
 
 語速約每分鐘 120 字，已預留緩衝。
 
@@ -165,7 +165,7 @@ We're also strict about the signal. The headband has only one sensor, on your fo
 
 And we need to be honest about this pilot. The headband didn't connect to our MacBook, so the system switched to simulated brainwaves, and we only count the self-ratings. Three sessions, one person each time, proves nothing yet. What it does show is that the whole process works, and it told us exactly what to fix: we'll use a Windows laptop for the real headband, and test about forty students before the Science Fair.
 
-### 6. 私隱同我哋嘅分別｜Jaslene（2:00）
+### 6. 私隱+我哋嘅分別｜Jaslene（2:00）
 重點：內地學校例子、反向設計、對比 Neurable、產品限制
 
 Brainwaves are personal, so privacy matters a lot to us. A few years ago, a primary school in mainland China had students wear brainwave headbands in class so teachers could watch their focus live. People were worried about privacy, and it was stopped.
@@ -176,7 +176,7 @@ What about the market? Big companies already sell focus headphones. One of them,
 
 We also want to be clear about our limits. This is a study tool, not a medical device. It doesn't diagnose anything, and one test only describes you on that day.
 
-### 7. 下一步｜Wong Yu（2:30）
+### 7. Future｜Wong Yu（2:30）
 重點：「前、中、後」路線圖、創科展計劃、「習慣循環」
 
 So what's next? We're building toward the full study companion.
@@ -191,7 +191,7 @@ The key idea is a habit loop. Your result gives you one small change to try, lik
 
 Before the Science Fair, we'll test about forty students with a Windows laptop and the real headband. And honestly, whether this helps in the long run is something we still need to prove. That's our next big step.
 
-### 8. 總結｜Tsz Yin（2:00）
+### 8. Conclusion｜Tsz Yin（2:00）
 重點：呼應開場問題，扣緊 TALE 主題（年輕人以科技改善社會）
 
 Let's go back to our first question: how much of your study time are you really focused?
@@ -204,9 +204,9 @@ In the end, our goal isn't to make students use our app forever. It's the opposi
 
 ---
 
-## 六、評判 Q&A 備戰（10 分鐘）
+## 六、Q&A Prep.（10 min）
 
-### 新增（組員預計會被問）
+### Current (Team Expectation)
 
 | 負責 | 預計問題 | 回答重點 |
 |---|---|---|
@@ -218,7 +218,7 @@ In the end, our goal isn't to make students use our app forever. It's the opposi
 | Tsz Yin | Do you have real users? | Not yet, apart from our pilot. Our next step is about forty students. |
 | Jaslene | With this much setup, where is the market value? | Right now it's a prototype: a headband plus a laptop. Our next step lets it run straight in the browser on any computer, and one low-cost headband can be shared by a whole class. Without a headband, students can still use the timer and self-rating. |
 
-### 原有
+### Original
 
 | 負責 | 預計問題 | 回答重點 |
 |---|---|---|
