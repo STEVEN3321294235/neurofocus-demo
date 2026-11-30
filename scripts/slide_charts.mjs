@@ -1,4 +1,7 @@
-// Two kinds of slide charts, as PNG (2x), into canva-export/charts/:
+// Pilot charts for the team, as PNG (2x), into TALE-Pilot-results/:
+//   T0/T0-self-rating.png  T1/T1-self-rating.png  T2/T2-self-rating.png
+//   T2/T2-prediction-hypothesis.png  Summary/Summary-T0-T1-T2.png
+// (older notes below describe the chart kinds)
 //   ratings-test1.png / ratings-test2.png   the pilot's self-ratings (real answers)
 //   prediction-test2.png                     the researcher's PREDICTION for test 2,
 //                                            drawn as flat dashed lines and titled as a
@@ -13,7 +16,7 @@ import path from 'node:path';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
-const OUT = path.resolve(process.env.NF_OUT || 'canva-export', 'charts');
+const OUT = path.resolve(process.env.NF_OUT || 'TALE-Pilot-results');
 fs.mkdirSync(OUT, { recursive: true });
 
 const C = { a: '#2F5BD3', b: '#B87A10', ink: '#0d1626', muted: '#56607a', faint: '#8a93a8', rule: '#e3e8f0', bg: '#ffffff' };
@@ -129,23 +132,22 @@ function predictionChart({ test, question, a, b }) {
     });
 }
 
-// T0-T3: the four charts to send to the team (one file each, in canva-export/send/).
-//   T0 phone, session 1   T1 phone, session 2   T2 lyrics   T3 all three sessions
+// The files the team uses: one folder per pilot test, plus a summary.
 const SEND = {
-    'T0-phone-session1.png': ratingChart({
+    'T0/T0-self-rating.png': ratingChart({
         test: 'T0 · Phone', question: 'Does a phone on my desk make it harder to focus?',
         a: { name: 'Phone on the desk', value: 6 }, b: { name: 'Phone put away', value: 8 }
     }),
-    'T1-phone-session2.png': ratingChart({
+    'T1/T1-self-rating.png': ratingChart({
         test: 'T1 · Phone', question: 'Does a phone on my desk make it harder to focus?',
         a: { name: 'Phone on the desk', value: 6 }, b: { name: 'Phone put away', value: 7 }
     }),
-    'T2-lyrics.png': ratingChart({
+    'T2/T2-self-rating.png': ratingChart({
         test: 'T2 · Lyrics', question: 'Does music with lyrics make it harder to focus?',
         a: { name: 'Music with lyrics', value: 3 }, b: { name: 'No lyrics / focus music', value: 5 }
     }),
-    'T3-all-sessions.png': groupedRatingChart({
-        test: 'T3 · All pilot sessions', question: 'Self-rating, with and without the distraction',
+    'Summary/Summary-T0-T1-T2.png': groupedRatingChart({
+        test: 'Summary · T0, T1, T2', question: 'Self-rating, with and without the distraction',
         note: 'Pilot, 29 Nov 2026 · 3 sessions from 2 students (T0 and T1 two students; T2 one of them) · 15-minute study parts · self-rating after each part. A first sign, not proof.',
         aName: 'With the distraction', bName: 'Without the distraction',
         sessions: [
@@ -157,17 +159,8 @@ const SEND = {
 };
 
 const CHARTS = {
-    'ratings-test1.png': groupedRatingChart({
-        test: 'Test 1', question: 'Does a phone on my desk make it harder to focus?',
-        aName: 'Phone on the desk', bName: 'Phone put away',
-        sessions: [{ label: 'Session 1 (Test 0)', a: 6, b: 8 }, { label: 'Session 2 (Test 1)', a: 6, b: 7 }]
-    }),
-    'ratings-test2.png': ratingChart({
-        test: 'Test 2', question: 'Does music with lyrics make it harder to focus?',
-        a: { name: 'Music with lyrics', value: 3 }, b: { name: 'No lyrics / focus music', value: 5 }
-    }),
-    'prediction-test2.png': predictionChart({
-        test: 'Test 2', question: 'Does music with lyrics make it harder to focus?',
+    'T2/T2-prediction-hypothesis.png': predictionChart({
+        test: 'T2 · Lyrics', question: 'Does music with lyrics make it harder to focus?',
         a: { name: 'Music with lyrics', value: 60 }, b: { name: 'No lyrics / focus music', value: 71 }
     })
 };
@@ -176,7 +169,7 @@ const fontCss = fs.readFileSync(path.resolve('vendor/fonts/source-serif-4/source
     .replace(/url\((['"]?)(?!data:)([^'")]+)\1\)/g, (all, q, file) => `url("file://${path.resolve('vendor/fonts/source-serif-4', file)}")`);
 const browser = await chromium.launch();
 const page = await browser.newPage({ deviceScaleFactor: 2 });
-for (const [name, html] of [...Object.entries(CHARTS), ...Object.entries(SEND).map(([n, h]) => [`send/${n}`, h])]) {
+for (const [name, html] of [...Object.entries(SEND), ...Object.entries(CHARTS)]) {
     fs.mkdirSync(path.dirname(path.join(OUT, name)), { recursive: true });
     await page.setContent(`<!doctype html><html><head><meta charset="utf-8"><style>${fontCss} body{margin:0;padding:20px;background:#eef3f9}</style></head><body>${html}</body></html>`);
     await page.waitForTimeout(300);

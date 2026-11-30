@@ -78,11 +78,12 @@ Q&A 分工：技術 → Steven｜數據及試行 → Wong Yu｜整體方向 → 
 - 頭帶failed，所以腦電波全部係simulated：Test 0 嘅 73 vs 72 係隨機數，Test 1／2 嘅曲線係Demo，**全部唔可以當結果講**。
 - Test 2 預測（研究者估計，未經量度）：有歌詞約 60、冇歌詞約 71。
 
-| 素材 | 位置 |
+| 資料夾 | 內容（[TALE-Pilot-results/](../TALE-Pilot-results/)） |
 |---|---|
-| 自評圖 | [`canva-export/charts/ratings-test1.png`](../canva-export/charts/ratings-test1.png)、[`ratings-test2.png`](../canva-export/charts/ratings-test2.png) |
-| 預測圖（只放假設） | [`canva-export/charts/prediction-test2.png`](../canva-export/charts/prediction-test2.png) |
-| 結果頁截圖、PDF、CSV | [`canva-export/test1-phone/`](../canva-export/test1-phone/)、[`canva-export/test2-lyrics/`](../canva-export/test2-lyrics/) |
+| [T0/](../TALE-Pilot-results/T0/) | 手機第 1 次：自評圖 6 → 8 |
+| [T1/](../TALE-Pilot-results/T1/) | 手機第 2 次：自評圖 6 → 7；結果頁截圖（模擬腦電波）；3 個 CSV |
+| [T2/](../TALE-Pilot-results/T2/) | 歌詞：自評圖 3 → 5；預測圖（只放假設）；結果頁截圖（模擬腦電波）；3 個 CSV |
+| [Summary/](../TALE-Pilot-results/Summary/) | T0、T1、T2 自評比較圖 |
 
 有腦電波數字嘅投影片，一定要保留「Simulated EEG」或「Prediction」字眼。
 

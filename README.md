@@ -6,7 +6,7 @@
 |---|---|
 | [docs/TALE.md](docs/TALE.md) | TALE 12/3：To-do、流程、第 4 段次序、項目大綱、Pilot（n=3）、英文講稿、Q&A |
 | [docs/SF_LONG_TERM.md](docs/SF_LONG_TERM.md) | 創科展＋長遠：To-do、n≈40 實驗設計、硬件、功能路線、自評分數 |
-| [canva-export/](canva-export/) | 簡報素材：自評圖、預測圖、結果頁截圖、PDF、CSV |
+| [TALE-Pilot-results/](TALE-Pilot-results/) | Pilot 結果：T0、T1、T2、Summary（自評圖、預測圖、結果頁截圖、CSV） |
 | [docs/tale/NeuroFocus_Lab.pdf](docs/tale/NeuroFocus_Lab.pdf) | 計劃書 |
 | [docs/STUDY_MATERIALS_PRINT.md](docs/STUDY_MATERIALS_PRINT.md) | 溫書模式教材紙本版（自動生成） |
 | [docs/supabase_schema.sql](docs/supabase_schema.sql) | 帳戶數據庫結構 |

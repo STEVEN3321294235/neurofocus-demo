@@ -10,8 +10,9 @@
 //   node scripts/canva_shots.mjs      real length: 15 min parts, 5 min switch
 //   node scripts/canva_shots.mjs --fast   one minute = one second (layout check)
 //
-// Output: canva-export/<test>/  results.png, figure-1.png, figure-2.png,
-// results.pdf and the three CSV files.
+// Output: TALE-Pilot-results/T1/ and T2/: the results page as PNG
+// (T<n>-results-page-simulated-EEG.png) and the three CSV files
+// (T<n>_summary_DEMO.csv, T<n>_seconds_DEMO.csv, T<n>_events_DEMO.csv).
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -20,21 +21,21 @@ const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 
 const BASE = process.env.NF_BASE || 'http://localhost:8000';
-const OUT = path.resolve(process.env.NF_OUT || 'canva-export');
+const OUT = path.resolve(process.env.NF_OUT || 'TALE-Pilot-results');
 const USER = process.env.NF_USER || 'CK';
 const LANG = process.env.NF_LANG || 'en';
 const FAST = process.argv.includes('--fast');
 
 // Self-ratings from the pilot (1-10). 'on' = condition A, 'off' = condition B.
 const TESTS = [
-    { id: 'test1-phone', variable: 'phone', ratings: { on: 6, off: 7 } },
-    { id: 'test2-lyrics', variable: 'lyrics', ratings: { on: 3, off: 5 } }
+    { id: 'test1-phone', dir: 'T1', variable: 'phone', ratings: { on: 6, off: 7 } },
+    { id: 'test2-lyrics', dir: 'T2', variable: 'lyrics', ratings: { on: 3, off: 5 } }
 ];
 
 const log = (...m) => console.log(new Date().toISOString().slice(11, 19), ...m);
 
 async function runOne(browser, test) {
-    const dir = path.join(OUT, test.id);
+    const dir = path.join(OUT, test.dir);
     fs.mkdirSync(dir, { recursive: true });
     // Dates on the page and in file names in Hong Kong time.
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, acceptDownloads: true, timezoneId: 'Asia/Hong_Kong' });
@@ -86,26 +87,17 @@ async function runOne(browser, test) {
     });
     await page.waitForTimeout(2500);
     // A ?fast=1 layout check says so on the page; the real run has no such line.
-    await page.screenshot({ path: path.join(dir, 'results.png'), fullPage: true });
-    const figures = await page.$$('.nb-figure');
-    for (let i = 0; i < figures.length; i += 1) {
-        await figures[i].screenshot({ path: path.join(dir, `figure-${i + 1}.png`) });
-    }
-    await page.emulateMedia({ media: 'print' });
-    await page.evaluate(() => { document.body.dataset.theme = 'light'; document.body.classList.add('nb-printing'); window.dispatchEvent(new Event('resize')); });
-    await page.waitForTimeout(800);
-    await page.pdf({ path: path.join(dir, 'results.pdf'), format: 'A4', printBackground: true, margin: { top: '12mm', bottom: '12mm', left: '12mm', right: '12mm' } });
-    await page.emulateMedia({ media: 'screen' });
-    for (const kind of ['study-summary', 'study-seconds', 'study-markers']) {
+    await page.screenshot({ path: path.join(dir, `${test.dir}-results-page-simulated-EEG.png`), fullPage: true });
+    const names = { 'study-summary': 'summary', 'study-seconds': 'seconds', 'study-markers': 'events' };
+    for (const kind of Object.keys(names)) {
         const [download] = await Promise.all([page.waitForEvent('download'), page.click(`[data-export="${kind}"]`)]);
-        await download.saveAs(path.join(dir, download.suggestedFilename()));
+        await download.saveAs(path.join(dir, `${test.dir}_${names[kind]}_DEMO.csv`));
     }
     const record = await page.evaluate(() => {
         const all = JSON.parse(localStorage.getItem('nf_lab_sessions_v1') || '[]');
         const r = all[all.length - 1];
         return { source: r.source, fallback: r.fallback, segmentSec: r.segmentSec, order: r.order, ratings: [r.conditions.on.rating, r.conditions.off.rating], focus: [r.conditions.on.signal.focusMean, r.conditions.off.signal.focusMean], verdict: r.comparison.verdict };
     });
-    fs.writeFileSync(path.join(dir, 'record.json'), JSON.stringify({ ...record, errors }, null, 2));
     log(test.id, 'done', JSON.stringify(record), errors.length ? `errors: ${errors.join(' | ')}` : '');
     await context.close();
 }
