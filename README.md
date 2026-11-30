@@ -5,6 +5,7 @@
 | 文件 | 內容 |
 |---|---|
 | [docs/TALE.md](docs/TALE.md) | TALE 12/3：To-do、流程、第 4 段次序、項目大綱、Pilot（n=3）、英文講稿、Q&A |
+| [docs/TALE_PPT_OUTLINE.md](docs/TALE_PPT_OUTLINE.md) | TALE PowerPoint 大綱：29 張投影片、每張時間、素材、Q&A 後備 |
 | [docs/SF_LONG_TERM.md](docs/SF_LONG_TERM.md) | 創科展＋長遠：To-do、n≈40 實驗設計、硬件、功能路線、自評分數 |
 | [TALE-Pilot-results/](TALE-Pilot-results/) | Pilot 結果：T0、T1、T2、Summary（自評圖、預測圖、結果頁截圖、CSV） |
 | [docs/tale/NeuroFocus_Lab.pdf](docs/tale/NeuroFocus_Lab.pdf) | 計劃書 |

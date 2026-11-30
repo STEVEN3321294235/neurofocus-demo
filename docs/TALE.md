@@ -38,10 +38,10 @@
 Q&A 分工：技術 → Steven｜數據及試行 → Wong Yu｜整體方向 → Tsz Yin｜設計及私隱 → Jaslene
 應答原則：先一句直答，再補一個例子；未測試過就講 "We haven't tested that yet"，切勿亂估。
 
-### 第 4 段 Canva 次序（手稿）
+### 第 4 段 PowerPoint 次序（手稿）　完整大綱：[TALE_PPT_OUTLINE.md](TALE_PPT_OUTLINE.md)
 1. **Aim of experiment**：Pilot（Test 0）前預錄嘅 intro 短片，解釋實驗目的
-2. **Test 1**：手機喺枱 vs 收起（Google Slides）
-3. **Test 2**：有歌詞 vs 冇歌詞／專注音樂（Google Slides）
+2. **Test 1**：手機喺枱 vs 收起
+3. **Test 2**：有歌詞 vs 冇歌詞／專注音樂
 4. **Test 1 片段**：短片
 5. **Process photo**：過程相片
 6. **Result of Test 1**：圖表（n=2：Test 0＋Test 1）→ 交 Wong Yu：**Conclusion of Test 1**
