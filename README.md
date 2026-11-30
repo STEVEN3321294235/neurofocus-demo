@@ -4,7 +4,7 @@
 
 | 文件 | 內容 |
 |---|---|
-| [docs/TALE.md](docs/TALE.md) | TALE 12/3：To-do、流程、分工、進度、Pilot 數據、講稿改動、Q&A |
+| [docs/TALE.md](docs/TALE.md) | TALE 12/3：To-do、流程、第 4 段次序、項目大綱、Pilot（n=3）、英文講稿、Q&A |
 | [docs/SF_LONG_TERM.md](docs/SF_LONG_TERM.md) | 創科展＋長遠：To-do、n≈40 實驗設計、硬件、功能路線、自評分數 |
 | [canva-export/](canva-export/) | 簡報素材：自評圖、預測圖、結果頁截圖、PDF、CSV |
 | [docs/tale/NeuroFocus_Lab.pdf](docs/tale/NeuroFocus_Lab.pdf) | 計劃書 |
