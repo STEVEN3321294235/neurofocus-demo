@@ -1,7 +1,7 @@
 # TALE 2026 — NeuroFocus Lab 準備文件
 
 > 最後更新：2026-11-30（一）21:00 HKT
-> 組員：Tsz Yin（Mag）、Jaslene、Steven、Wong Yu (Tracy　老師：Ms Wong
+> 組員：Tsz Yin（Mag）、Jaslene、Steven、Wong Yu (Tracy)　老師：Ms Wong
 
 ---
 
@@ -74,7 +74,7 @@ Q&A 分工：技術 → Steven｜數據及試行 → Wong Yu｜整體方向 → 
 | Test 1 | 11/29 | 手機喺枱 → 收起 | 15 分鐘 | **6 → 7** | EEG 後備，唔計 |
 | Test 2 | 11/29 | 有歌詞 → 冇歌詞／專注音樂 | 15 分鐘 | **3 → 5** | EEG 後備，唔計 |
 
-- 三次自評都係「冇干擾嗰段」高 2 分，方向同假設一致；每個測試 1 人，**只算初步跡象**。
+- 自評都係「冇干擾嗰段」高 1 / 2 分，方向同假設一致；每個測試 1 人，**只算初步跡象**。
 - 頭帶failed，所以腦電波全部係simulated：Test 0 嘅 73 vs 72 係隨機數，Test 1／2 嘅曲線係推算並有極大誤差，**全部唔可以當結果講**。
 - Test 2 預測（研究者估計，未經量度）：有歌詞約 60、冇歌詞約 71。
 
@@ -108,7 +108,7 @@ Today, we'd like to show you NeuroFocus Lab. It's a study companion that helps s
 
 Last year, our project was also called NeuroFocus, and honestly, it was a game. You wore a headband and steered a 3D sailboat with your focus. When your mind wandered, the boat slowed down.
 
-We showed it in competitions, and at an invention exhibition in Beijing this summer. A lot of people enjoyed trying it. But we kept hearing the same three questions: What problem does it actually solve? Where does the focus number come from? And do you have any real data? Those were fair questions, and we didn't have good answers.
+We showed it in competitions and at an invention exhibition in Beijing this summer. A lot of people enjoyed trying it. But we kept hearing the same three questions: What problem does it actually solve? Where does the focus number come from? And do you have any real data? Those were fair questions, and we didn't have good answers.
 
 So we went back and asked ourselves three things. Who is this really for? Students like us, especially before exams. What do students actually want to know? Not "what's my score," but "what should I change about the way I study?" And how do we keep it honest?
 
@@ -163,7 +163,7 @@ If all three point the same way, we tell you. If they don't, we tell you that to
 
 We're also strict about the signal. The headband has only one sensor, on your forehead, so blinking or frowning can mess up the reading. If fewer than 60 of the 90 seconds have a good signal, we don't count the brainwave part at all. For a fifteen-minute study session, it's two thirds of the time.
 
-And we need to be honest about this pilot. The headband didn't connect to our MacBook, so the system switched to simulated brainwaves, and we only count the self-ratings. Three sessions, one person each time, proves nothing yet. What it does show is that the whole process works, and it told us exactly what to fix: we'll use a Windows laptop for the real headband, and test about forty students before the Science Fair.
+And we need to be honest about this pilot. The headband didn't connect to our MacBook, so the system switched to simulated brainwaves, and we only count the self-ratings. Three sessions, one person each time, prove nothing yet. What it does show is that the whole process works, and it told us exactly what to fix: we'll use a Windows laptop for the real headband, and test about forty students before the Science Fair.
 
 ### 6. 私隱+我哋嘅分別｜Jaslene（2:00）
 重點：內地學校例子、反向設計、對比 Neurable、產品限制
