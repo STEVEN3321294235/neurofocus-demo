@@ -113,7 +113,9 @@ async function runOne(browser, test) {
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 // One test at a time: two at once can stall the browser for over a second,
 // and a stalled second is logged as "no reading" rather than made up.
-for (const test of TESTS) {
+// --only=test2-lyrics runs just that test.
+const only = (process.argv.find((a) => a.startsWith('--only=')) || '').split('=')[1];
+for (const test of TESTS.filter((x) => !only || x.id === only)) {
     await runOne(browser, test).catch((e) => log(test.id, 'FAILED', e.message));
 }
 await browser.close();

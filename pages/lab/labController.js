@@ -188,25 +188,32 @@ export function createLabController({
     // stay tagged as demo (file names _DEMO, notice on the results page).
     // Shaped like a MindWave 2 attention reading: whole numbers once a second
     // that sit on a level for a moment and then step, a slow drift, and now
-    // and then a short drop. Each condition gets its own random level on each
-    // test, so the demo never decides which condition "wins".
+    // and then a short drop. Illustration only (always labelled simulated):
+    // condition B (phone away / no lyrics / quiet / B) sits around 65-75 and
+    // condition A (the one expected to distract) around 50-65, the pattern
+    // the study predicts. A fresh level inside each range on every test.
+    const DEMO_RANGE = { on: [50, 65], off: [65, 75] };
     const demoState = {};
     function demoCurve(cond) {
         const r = Math.random;
         const clamp = (v) => Math.max(1, Math.min(100, Math.round(v)));
         let st = demoState[cond];
         if (!st) {
-            const base = 45 + r() * 32;
-            st = demoState[cond] = { base, value: base, hold: 0, dip: 0, dipLevel: 0 };
+            const [lo, hi] = DEMO_RANGE[cond] || [50, 70];
+            // Start inside the range, a little away from its edges.
+            // (Short drops pull the average down about 2 points, so the level
+            // sits slightly high inside the range.)
+            const base = lo + 3 + r() * (hi - lo - 4);
+            st = demoState[cond] = { lo, hi, base, value: base, hold: 0, dip: 0, dipLevel: 0 };
         }
-        st.base = Math.max(30, Math.min(85, st.base + (r() - 0.5) * 0.8));
+        st.base = Math.max(st.lo + 2, Math.min(st.hi, st.base + (r() - 0.5) * 0.8));
         if (st.dip > 0) {
             st.dip -= 1;
-            if (st.dip === 0) st.value = st.dipLevel + 12;
+            if (st.dip === 0) st.value = st.base - 6;
             return clamp(st.dipLevel + (r() - 0.5) * 8);
         }
-        if (r() < 0.02) {
-            st.dip = 2 + Math.floor(r() * 4);
+        if (r() < 0.008) {
+            st.dip = 2 + Math.floor(r() * 3);
             st.dipLevel = 12 + r() * 20;
             return clamp(st.dipLevel);
         }
