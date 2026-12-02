@@ -1,7 +1,9 @@
 # TALE 2026 — PowerPoint 大綱
 
-> 根據 [TALE.md › 五、English Script](TALE.md#五english-script1130-最新) 製作　最後更新：2026-11-30（一）香港時間
+> 根據 [TALE.md › 五、English Script](TALE.md#五english-script122-更新加入轉頁播片睇相提示) 製作　最後更新：2026-11-30（一）香港時間
 > 投影片上嘅字用英文（講稿係英文）；備註用中文。素材全部喺 [TALE-Pilot-results/](../TALE-Pilot-results/)。
+>
+> **12/2 更新**：實際用嘅 PPT 係 [tale/NeuroFocus_TALE_2026-12-03.pptx](tale/NeuroFocus_TALE_2026-12-03.pptx)（24 張，用組員 template 縮減）。下面 29 張係原本規劃；講稿入面嘅頁數以 24 張版本為準，見 [TALE.md › 五](TALE.md#五english-script122-更新加入轉頁播片睇相提示)。
 
 ---
 
@@ -83,7 +85,7 @@
 | 23 | **Made for students, low cost** | Neurable MW75 ≈ US$700, office workers vs NeuroFocus: low-cost headband, students, own experiments | 0:40 |
 | 24 | **A study tool, not a medical device** | 一句 | 0:20 |
 
-### 第 7 段｜Future｜Wong Yu｜2:30
+### 第 7 段｜Future｜Tsz Yin｜2:30（12/1 由 Wong Yu 改）
 
 | # | 標題 | 內容 | 時間 |
 |---|---|---|---|
