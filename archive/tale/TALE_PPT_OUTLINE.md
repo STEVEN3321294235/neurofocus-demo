@@ -1,9 +1,9 @@
 # TALE 2026 — PowerPoint 大綱
 
 > 根據 [TALE.md › 五、English Script](TALE.md#五english-script122-更新加入轉頁播片睇相提示) 製作　最後更新：2026-11-30（一）香港時間
-> 投影片上嘅字用英文（講稿係英文）；備註用中文。素材全部喺 [TALE-Pilot-results/](../TALE-Pilot-results/)。
+> 投影片上嘅字用英文（講稿係英文）；備註用中文。素材全部喺 [TALE-Pilot-results/](TALE-Pilot-results/)。
 >
-> **12/2 更新**：實際用嘅 PPT 係 [tale/NeuroFocus_TALE_2026-12-03.pptx](tale/NeuroFocus_TALE_2026-12-03.pptx)（24 張，用組員 template 縮減）。下面 29 張係原本規劃；講稿入面嘅頁數以 24 張版本為準，見 [TALE.md › 五](TALE.md#五english-script122-更新加入轉頁播片睇相提示)。
+> **12/2 更新**：實際用嘅 PPT 係 [tale/NeuroFocus_TALE_2026-12-03.pptx](NeuroFocus_TALE_2026-12-03.pptx)（24 張，用組員 template 縮減）。下面 29 張係原本規劃；講稿入面嘅頁數以 24 張版本為準，見 [TALE.md › 五](TALE.md#五english-script122-更新加入轉頁播片睇相提示)。
 
 ---
 

@@ -1,4 +1,5 @@
 {
+  "outputDirectory": "archive/website",
   "rewrites": [{ "source": "/((?!api/).*)", "destination": "/index.html" }],
   "functions": { "api/questions.js": { "maxDuration": 30 } }
 }

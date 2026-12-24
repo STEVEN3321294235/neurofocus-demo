@@ -1,5 +1,7 @@
 # 創新同發展空間
 
+> ⏸ **舊版（2026-12-24 下晝）。** 而家睇 [docs/1_PROPOSAL.md](../../../docs/1_PROPOSAL.md)。留低做研究紀錄。
+
 > 2026-12-24 版本　補充 [PROPOSAL.md](PROPOSAL.md)
 
 ---
@@ -38,7 +40,7 @@
 - **App 寵物幫你少啲玩手機**都有人研究過：[Brainy 2026](https://consensus.app/papers/details/w:00e6fb25-424a-4cec-a26f-9932b1a26057/?utm_source=claude_code) 17 人試 10 日，人會更留意自己用幾多手機。佢嘅摘要冇提到同普通計時器比，我哋會比。
 - **靠儲嘢吸引人會完**：Focus Friend 嘅 App Store 評論有人話，幾日就裝修晒間房，之後唔知做乜。所以我哋唔做金幣。
 
-12/24 搵過，未見有 App 專門做「走咗之後返嚟」。搵一次唔等於冇，2/14 前要再搵：App Store、Google Play、學術文章各一次，搜尋字眼同結果寫入[研究紀錄](RESEARCH_LOG.md)。**唔好講「全球首創」。**
+12/24 搵過，未見有 App 專門做「走咗之後返嚟」。搵一次唔等於冇，2/14 前要再搵：App Store、Google Play、學術文章各一次，搜尋字眼同結果寫入[研究紀錄](../../../docs/RESEARCH_LOG.md)。**唔好講「全球首創」。**
 
 ---
 

@@ -5,14 +5,14 @@ Two ways to spend the sitting:
     A B        each method once; the second one is done when more tired
     A B B A    each method twice; tiredness adds up to the same on both sides
 
-Rule for A B B A, as in docs/PROPOSAL.md: totals 2 or more apart, take the
+Rule for A B B A, as in the version 4 plan: totals 2 or more apart, take the
 higher one; closer than that, the student takes the one they like. The worst
 case is assumed here: what they like is a coin toss.
 
 "right" = how often the better method is picked.
 "cost"  = points lost on average by sometimes picking the wrong one.
 
-    python3 scripts/archive/sim_one_sitting.py
+    python3 archive/plans/4-break/sim_one_sitting.py
 """
 import random
 

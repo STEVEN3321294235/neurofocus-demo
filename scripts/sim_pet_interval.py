@@ -1,7 +1,7 @@
-"""Can the desk pet learn how long a student usually studies before tiring,
+"""Can the pet learn how long a student usually studies before tiring,
 using only its own question "tired yet?"
 
-SIMULATED students only. The rule in docs/APP.md:
+SIMULATED students only. The rule in docs/2_APP.md:
     first question after 15 minutes
     "still fine"            -> next round, ask 5 minutes later
     "tired" / "drifted off" -> next round, ask 5 minutes earlier

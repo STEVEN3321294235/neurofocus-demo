@@ -1,6 +1,6 @@
 # 【舊版】連接頭帶 — IEYI 經驗總結（Windows＋MindWave Mobile 2）
 
-> ⏸ **已經唔用。** 而家嘅方向睇 [../PROPOSAL.md](../PROPOSAL.md)。留低做研究紀錄。
+> ⏸ **已經唔用。** 而家嘅方向睇 [docs/1_PROPOSAL.md](../../../docs/1_PROPOSAL.md)。留低做研究紀錄。
 
 > 最後更新：2026-12-24　來源：7 月嘅 commit 紀錄、舊《展覽總手冊》Part 8（2026-11-29 刪咗，仲喺 git 歷史）、組員口述
 

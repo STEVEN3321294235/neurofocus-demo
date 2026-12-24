@@ -1,11 +1,11 @@
 """How often does the "focus drop" rule fire by chance, and how close is it?
 
 SIMULATED numbers only: no real brainwaves. It checks the rule in
-docs/archive/SF_EEG_PLAN.md before any headset data exists, so the rule is fixed
+archive/plans/3-eeg/SF_EEG_PLAN.md before any headset data exists, so the rule is fixed
 first. The noise settings are assumptions; replace them with values measured
 from the first real sessions and run again.
 
-    python3 scripts/archive/sim_drop_rule.py
+    python3 archive/plans/3-eeg/sim_drop_rule.py
 """
 import random
 import statistics as st

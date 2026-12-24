@@ -78,12 +78,12 @@ Q&A 分工：技術 → Steven｜數據及試行 → Wong Yu｜整體方向 → 
 - 頭帶failed，所以腦電波全部係simulated：Test 0 嘅 73 vs 72 係隨機數，Test 1／2 嘅曲線係Demo，**全部唔可以當結果講**。
 - Test 2 預測（研究者估計，未經量度）：有歌詞約 60、冇歌詞約 71。
 
-| 資料夾 | 內容（[TALE-Pilot-results/](../TALE-Pilot-results/)） |
+| 資料夾 | 內容（[TALE-Pilot-results/](TALE-Pilot-results/)） |
 |---|---|
-| [T0/](../TALE-Pilot-results/T0/) | 手機第 1 次：自評圖 6 → 8；結果頁截圖（示範模式，腦電波係隨機數） |
-| [T1/](../TALE-Pilot-results/T1/) | 手機第 2 次：自評圖 6 → 7；結果頁截圖（模擬腦電波）；3 個 CSV |
-| [T2/](../TALE-Pilot-results/T2/) | 歌詞：自評圖 3 → 5；預測圖（只放假設）；結果頁截圖（模擬腦電波）；3 個 CSV |
-| [Summary/](../TALE-Pilot-results/Summary/) | T0、T1、T2 自評比較圖 |
+| [T0/](TALE-Pilot-results/T0/) | 手機第 1 次：自評圖 6 → 8；結果頁截圖（示範模式，腦電波係隨機數） |
+| [T1/](TALE-Pilot-results/T1/) | 手機第 2 次：自評圖 6 → 7；結果頁截圖（模擬腦電波）；3 個 CSV |
+| [T2/](TALE-Pilot-results/T2/) | 歌詞：自評圖 3 → 5；預測圖（只放假設）；結果頁截圖（模擬腦電波）；3 個 CSV |
+| [Summary/](TALE-Pilot-results/Summary/) | T0、T1、T2 自評比較圖 |
 
 有腦電波數字嘅投影片，一定要保留「Simulated EEG」或「Prediction」字眼。
 
@@ -91,7 +91,7 @@ Q&A 分工：技術 → Steven｜數據及試行 → Wong Yu｜整體方向 → 
 
 ## 五、English Script（12/2 更新：加入轉頁、播片、睇相提示）
 
-語速約每分鐘 120 字，已預留緩衝。頁數跟 [tale/NeuroFocus_TALE_2026-12-03.pptx](tale/NeuroFocus_TALE_2026-12-03.pptx)（24 張）。
+語速約每分鐘 120 字，已預留緩衝。頁數跟 [tale/NeuroFocus_TALE_2026-12-03.pptx](NeuroFocus_TALE_2026-12-03.pptx)（24 張）。
 
 **提示符號（唔使讀出嚟）**
 

@@ -4,7 +4,7 @@ as a clear result?
 SIMULATED students only. Each has 8 breaks before and 8 after. A student's gain
 is the number of on-time returns after, minus before.
 
-The rule in docs/archive/MEASUREMENT_3_STAGES.md needs both:
+The rule in archive/plans/4-break/MEASUREMENT_3_STAGES.md needs both:
     1. all gains added up reach TOTAL_NEEDED for that many students
     2. more than half of the students gained at least one
 It is compared with an older rule that only counted how many students improved
@@ -13,7 +13,7 @@ It is compared with an older rule that only counted how many students improved
 Assumed, not measured: students start at about 3.5 of 8, differ from each
 other, drift a little from week to week, and do not all gain the same.
 
-    python3 scripts/archive/sim_how_many.py
+    python3 archive/plans/4-break/sim_how_many.py
 """
 import random
 from math import comb

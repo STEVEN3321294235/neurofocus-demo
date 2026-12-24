@@ -6,7 +6,7 @@ every student has the same number of days with the pet and without it. The one
 number is LOST MINUTES PER STUDY HOUR: minutes past the end of a break, plus
 minutes in other apps while studying (each time counted up to 30).
 
-The rule in docs/EXPERIMENT.md needs both:
+The rule in docs/3_RESULTS.md needs both:
     1. averaged over everyone, pet days lose at least 20% less
     2. at least two thirds of the students lose less on their pet days
 
