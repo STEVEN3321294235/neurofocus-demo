@@ -19,6 +19,8 @@ Options:
     --pattern patchy   10 s good, then 10 s weak, repeating: about half of any
                        90-second test has good signal, so the results page must
                        say the brainwave result is not counted
+    --raw              also send 512 raw samples a second, with a big "blink"
+                       every second from second 28 to 42 (for eeg_record.py)
     --no-bands         leave out the 0x83 row (what an old headset stream
                        without band data would look like)
 """
@@ -48,6 +50,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--pattern", choices=["good", "patchy"], default="good")
     parser.add_argument("--no-bands", action="store_true")
+    parser.add_argument("--raw", action="store_true")
     parser.add_argument("--seed", type=int, default=7)
     args = parser.parse_args()
 
@@ -60,6 +63,7 @@ def main():
 
     rng = random.Random(args.seed)
     second = 0
+    started = time.monotonic()
     while True:
         second += 1
         weak = args.pattern == "patchy" and (second // 10) % 2 == 1
@@ -88,7 +92,22 @@ def main():
                 pass
         except BlockingIOError:
             pass
-        time.sleep(1.0)
+        if not args.raw:
+            time.sleep(1.0)
+            continue
+        for part in range(16):
+            burst = bytearray()
+            for k in range(32):
+                n = part * 32 + k
+                value = 60 * math.sin(2 * math.pi * 10 * n / 512) + rng.gauss(0, 25)
+                if 28 <= second <= 42 and n < 100:
+                    value += 700 * math.sin(math.pi * n / 100)
+                burst += packet(bytes([0x80, 2]) + int(value).to_bytes(2, "big", signed=True))
+            try:
+                os.write(master, burst)
+            except BlockingIOError:
+                pass
+            time.sleep(max(0, started + second - 1 + (part + 1) / 16 - time.monotonic()))
 
 
 if __name__ == "__main__":

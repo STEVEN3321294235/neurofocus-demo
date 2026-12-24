@@ -15,3 +15,5 @@ __pycache__/
 
 # Large binary releases (distribute via GitHub Releases, not the repo)
 *.zip
+# Brainwave recordings are personal data: never commit them
+eeg_data/

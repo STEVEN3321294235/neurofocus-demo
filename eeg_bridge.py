@@ -56,6 +56,18 @@ EEG_BAND_NAMES = (
 EEG_POWER_LENGTH = 24
 
 
+def bluetooth_port_kind(hwid):
+    """'outgoing', 'incoming' or None, from a Windows Bluetooth port's hardware ID.
+
+    The outgoing port carries the paired device's own address. The incoming
+    one has all zeros there and never streams.
+    """
+    text = (hwid or "").upper()
+    if "BTHENUM" not in text:
+        return None
+    return "incoming" if "000000000000" in text else "outgoing"
+
+
 class EEGBridge:
     def __init__(self):
         self.clients = set()
@@ -75,6 +87,7 @@ class EEGBridge:
         self.last_status_message = None
         self.last_no_data_warning_at = 0
         self.permission_blocked = False
+        self.bad_packets = 0
         # COM port that answered like a Bluetooth device (WinError 121/233).
         self.bt_port_hint = None
 
@@ -210,6 +223,10 @@ class EEGBridge:
             }
         )
 
+    def on_raw(self, value):
+        """One raw brainwave sample (0x80), about 512 a second. The website does
+        not use them; eeg_record.py overrides this to save them."""
+
     def reset_state(self):
         self.attention = 0
         self.meditation = 0
@@ -232,11 +249,13 @@ class EEGBridge:
         # have; keep retrying it first instead of rediscovering it every cycle.
         preferred = [self.bt_port_hint] if self.bt_port_hint else []
         fallback = []
+        port_kinds = {}
 
         for port in list_ports.comports():
             device = (port.device or "")
             description = (port.description or "").lower()
             text = f"{device.lower()} {description}"
+            port_kinds[device] = bluetooth_port_kind(getattr(port, "hwid", ""))
 
             if "mindwave" in text or "neurosky" in text:
                 preferred.append(device)
@@ -260,8 +279,10 @@ class EEGBridge:
             windows_ports = [p for p in fallback if p.upper().startswith("COM")]
             other_ports = [p for p in fallback if p not in windows_ports]
 
-            # On Windows, newly paired SPP devices are often the newest / highest COM numbers.
-            for port in reversed(windows_ports):
+            # On Windows, newly paired SPP devices are often the newest / highest
+            # COM numbers. Outgoing Bluetooth ports go first, incoming ones last.
+            rank = {"outgoing": 0, None: 1, "incoming": 2}
+            for port in sorted(reversed(windows_ports), key=lambda p: rank[port_kinds[p]]):
                 candidates.append(port)
 
             for port in other_ports:
@@ -430,6 +451,7 @@ class EEGBridge:
             del buffer[:packet_len]
 
             if checksum != expected:
+                self.bad_packets += 1
                 continue
 
             self.parse_payload(payload)
@@ -471,6 +493,9 @@ class EEGBridge:
                     for i, name in enumerate(EEG_BAND_NAMES)
                 }
                 idx += 1 + EEG_POWER_LENGTH
+            elif code == 0x80 and idx + 3 <= len(payload) and payload[idx] == 2:
+                self.on_raw(int.from_bytes(payload[idx + 1 : idx + 3], "big", signed=True))
+                idx += 3
             elif code >= 0x80 and idx < len(payload):
                 value_len = payload[idx]
                 idx += 1 + value_len

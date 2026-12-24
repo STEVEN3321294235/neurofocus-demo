@@ -13,3 +13,5 @@ debug-*.md
 eeg_bridge.py
 docs/
 scripts/
+eeg_record.py
+eeg_data/

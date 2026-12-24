@@ -18,7 +18,7 @@
 
 | 用途 | 做法 |
 |---|---|
-| **真腦電波（Windows）** | 第一次：裝 Python 3 → 藍牙配對 `MindWave Mobile 2` → 雙擊 `install_eeg_bridge_windows.bat`。之後每次：雙擊 **`start_2a_demo_windows.bat`**（會開 bridge＋本機網站＋Chrome `http://localhost:8000/#home`）。 |
+| **真腦電波（Windows）** | 第一次：裝 Python 3 → 藍牙配對 `MindWave Mobile 2` → 雙擊 `install_eeg_bridge_windows.bat` → 雙擊 `check_eeg_windows.bat` 確認收到 raw data（見「3」）。之後每次：雙擊 **`start_2a_demo_windows.bat`**（會開 bridge＋本機網站＋Chrome `http://localhost:8000/#home`）。 |
 | **冇頭帶（任何電腦）** | `python3 serve_local.py`，開 `http://localhost:8000/#home`，揀「鏡頭」或者「示範」。 |
 | **Mac** | 只做網站／後備機：`start_demo_mac.command`。⚠️ MindWave Mobile 2 用舊式藍牙 Classic SPP，喺新版 macOS **經常配對到但攞唔到數據**，NeuroSky 亦停咗支援 macOS——**真腦電波一律用 Windows**。 |
 
@@ -59,16 +59,27 @@
 
 ## 3. 排解問題
 
-**頭帶連唔到（Windows）**
-1. 換新 AAA 電池；頭帶開咗、額頭同耳夾貼實。
-2. 睇 bridge 視窗：見到 `MindWave serial connected: COMx` 再有持續數據＝成功；`No EEG data … trying the next port` ＝正常換 port 中。
-3. Windows 配對會開兩個 COM port，只有 **Outgoing** 嗰個有數據。仍然唔通：裝置管理員 → 連接埠 睇 Outgoing 號碼，然後：
-   ```bat
-   set NEUROFOCUS_EEG_PORT=COM5
-   start_eeg_bridge_windows.bat
-   ```
-4. 關咗 NeuroSky 官方 app 或者其他霸住 COM port 嘅程式；重新配對。
-5. 網頁連唔到 bridge：網址加 `?bridgeUrl=ws://127.0.0.1:8765`。
+**第一次連頭帶（Windows）：先確認收到 raw data，先開網站**
+1. **準備**：Windows 電腦、Python 3、新 AAA 電池。雙擊 `install_eeg_bridge_windows.bat` 裝一次。
+2. **關晒其他程式**：頭帶同一時間只可以連一個 app 同一部機。手機藍牙要關，NeuroSky app 同 bridge 視窗都要關。
+3. **配對**：開頭帶 → Windows 設定 → 藍牙與裝置 → 新增裝置 → 揀 `MindWave Mobile`。問密碼就入 `0000`。搵唔到，就將「藍牙裝置探索」由預設改做**進階**。
+4. **戴好**：感應器貼實額頭皮膚，耳夾夾耳珠，撥開頭髮。
+5. **測試**：雙擊 **`check_eeg_windows.bat`**，坐定 60 秒，見到提示就用力眨眼。三項都 `PASS` 就搞掂。
+
+| 測試畫面 | 即係 | 做乜 |
+|---|---|---|
+| `No Bluetooth OUTGOING port` | 配對咗，但 Windows 冇開到數據 port（[NeuroSky](https://support.neurosky.com/kb/mindwave-mobile-2/cant-get-connection-with-mindwave-mobile-2) 話 Windows 10 有時會咁） | 移除裝置 → 重開機 → 再配對；更新藍牙驅動程式 |
+| `headset not answering` | 搵到 port，頭帶冇回應 | 頭帶熄咗再開；換電 |
+| `in use` | 有其他程式霸住 | 關 bridge 視窗同 NeuroSky app |
+| `opened, but no headset data` | 多數係錯 port | 等佢試下一個；或者 `check_eeg_windows.bat COM5` 指定 |
+| `FAIL Contact` | 連到，但貼得唔好 | 抹額頭同感應器，再調位置 |
+| `contact and bands arrive but raw samples do not` | 頭帶冇送 raw | 影低畫面，寫入研究紀錄 |
+
+睇 port：喺資料夾開 cmd，行 `check_eeg_windows.bat --list`。錄 15 分鐘：`check_eeg_windows.bat --minutes 15 --name P1`（名用代號，唔用真名）。
+
+**過咗測試先開網站**：雙擊 `start_2a_demo_windows.bat`。要指定 port 就行 `start_eeg_bridge_windows.bat COM5`。網頁連唔到 bridge：網址加 `?bridgeUrl=ws://127.0.0.1:8765`。
+
+**raw data 喺邊**：`eeg_data/` 入面兩個 CSV。`_raw.csv` 係每秒約 512 個原始數值（頭帶自己嘅單位，唔係 µV）；`_seconds.csv` 係每秒一行，有接觸、專注分同 8 個頻段。只留喺部電腦，唔會上傳或者 commit。網站本身唔會存 raw。
 
 **訊號**：bridge 嘅 signal 係 100 = 接觸完美；≥70 良好、30–69 弱、<30 冇接觸。eSense 0 當「冇讀數」，唔當 0 分。
 
@@ -91,7 +102,7 @@ node scripts/e2e_tale.mjs study-demo-fast   # 持續量度全流程（含中途 
 node scripts/e2e_tale.mjs full-demo         # 顏色文字題
 node scripts/fit_shots.cjs out/             # Setup 喺 6 個螢幕尺寸唔使 scroll
 ```
-模擬頭帶（Linux／Mac）：`python3 tests/fake_headset.py` → `python3 eeg_bridge.py <port>` → `node scripts/e2e_tale.mjs study-eeg-fast`。
+模擬頭帶（Linux／Mac，加 `--raw` 可以試 `eeg_record.py`）：`python3 tests/fake_headset.py` → `python3 eeg_bridge.py <port>` → `node scripts/e2e_tale.mjs study-eeg-fast`。
 **唔好喺收真數據時開模擬頭帶**——佢嘅數據會當真頭帶處理。
 
 ### 架構

@@ -113,6 +113,28 @@ class BandParsingTest(unittest.TestCase):
         bridge.process_buffer(bytearray(packet(bytes([0x80, 2, 0x01, 0x02]))))
         self.assertEqual(bridge.sent, [])
 
+    def test_raw_samples_are_signed_and_reach_the_hook(self):
+        bridge = RecordingBridge()
+        got = []
+        bridge.on_raw = got.append
+        for hi, lo in ((0x01, 0x02), (0xFF, 0xFF), (0x80, 0x00)):
+            bridge.process_buffer(bytearray(packet(bytes([0x80, 2, hi, lo]))))
+        self.assertEqual(got, [258, -1, -32768])
+
+    def test_outgoing_bluetooth_port_is_tried_first_and_incoming_last(self):
+        spp = "BTHENUM\\{00001101-0000-1000-8000-00805F9B34FB}_LOCALMFG&0000\\7&1A2B3C&0&"
+        ports = [
+            types.SimpleNamespace(device="COM3", description="USB Serial", hwid="USB VID:PID=1A86:7523"),
+            types.SimpleNamespace(device="COM5", description="Bluetooth link", hwid=spp + "A4DA32000001_C00000000"),
+            types.SimpleNamespace(device="COM6", description="Bluetooth link", hwid=spp + "000000000000_00000001"),
+        ]
+        saved = eeg_bridge.list_ports
+        eeg_bridge.list_ports = types.SimpleNamespace(comports=lambda: ports)
+        try:
+            self.assertEqual(RecordingBridge().get_candidate_ports(), ["COM5", "COM3", "COM6"])
+        finally:
+            eeg_bridge.list_ports = saved
+
     def test_band_row_alone_does_not_trigger_a_message(self):
         # Same rule as before the change: only 0x02 / 0x04 / 0x05 emit.
         bridge = RecordingBridge()
