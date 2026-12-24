@@ -6,7 +6,7 @@
 |---|---|
 | [docs/TALE.md](docs/TALE.md) | TALE 12/3：To-do、流程、第 4 段次序、項目大綱、Pilot（n=3）、英文講稿、Q&A |
 | [docs/TALE_PPT_OUTLINE.md](docs/TALE_PPT_OUTLINE.md) | TALE PowerPoint 大綱：29 張投影片、每張時間、素材、Q&A 後備 |
-| [docs/SF_LONG_TERM.md](docs/SF_LONG_TERM.md) | 創科展＋長遠：官方日程、To-do、個人化報告、長期行為計劃、試用設計、官方評分對照 |
+| [docs/SF_LONG_TERM.md](docs/SF_LONG_TERM.md) | 創科展＋長遠：搵出幾時跌專注、跌之前提休息；日程、To-do、規則、試用設計、官方評分對照 |
 | [TALE-Pilot-results/](TALE-Pilot-results/) | Pilot 結果：T0、T1、T2、Summary（自評圖、預測圖、結果頁截圖、CSV） |
 | [docs/tale/NeuroFocus_Lab.pdf](docs/tale/NeuroFocus_Lab.pdf) | 計劃書 |
 | [docs/STUDY_MATERIALS_PRINT.md](docs/STUDY_MATERIALS_PRINT.md) | 溫書模式教材紙本版（自動生成） |
