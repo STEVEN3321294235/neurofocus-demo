@@ -5,7 +5,7 @@ docs/archive/SF_EEG_PLAN.md before any headset data exists, so the rule is fixed
 first. The noise settings are assumptions; replace them with values measured
 from the first real sessions and run again.
 
-    python3 scripts/sim_drop_rule.py
+    python3 scripts/archive/sim_drop_rule.py
 """
 import random
 import statistics as st

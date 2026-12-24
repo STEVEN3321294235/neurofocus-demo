@@ -12,7 +12,7 @@ case is assumed here: what they like is a coin toss.
 "right" = how often the better method is picked.
 "cost"  = points lost on average by sometimes picking the wrong one.
 
-    python3 scripts/sim_one_sitting.py
+    python3 scripts/archive/sim_one_sitting.py
 """
 import random
 

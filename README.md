@@ -7,20 +7,19 @@
 | | 文件 | 內容 |
 |---|---|---|
 | **而家** | [docs/PROPOSAL.md](docs/PROPOSAL.md) | 做乜、點樣試、死線、To-do list |
-| **補充** | [docs/APP.md](docs/APP.md) | App 同寵物設計：畫面、幾時做乜、搗蛋規矩、分兩步整 |
-| | [docs/EXECUTION.md](docs/EXECUTION.md) | 執行手冊：記錄紙、問卷、招募訊息、特別情況、App 檢查清單、大會要求 |
-| | [docs/MEASUREMENT.md](docs/MEASUREMENT.md) | 量度 scale、預期效果、限制 |
-| | [docs/SF_FIT.md](docs/SF_FIT.md) | 逐條官方評分、使唔使用 EEG |
+| **補充** | [docs/APP.md](docs/APP.md) | App 設計：畫面、鏡頭點運作、協議、搗蛋規矩、分兩步整 |
+| | [docs/PET_DESIGN.md](docs/PET_DESIGN.md) | 寵物設計包：角色設定紙、要畫邊幾個樣、點樣交俾 AI |
+| | [docs/EXPERIMENT.md](docs/EXPERIMENT.md) | 實驗手冊：走失時間點計、成功線、限制、問卷、招募訊息、App 檢查清單 |
+| | [docs/SF_FIT.md](docs/SF_FIT.md) | 點解啱創科展、逐條官方評分、大會要求 |
 | | [docs/INNOVATION.md](docs/INNOVATION.md) | 創新、發展空間 |
 | | [docs/RESEARCH_LOG.md](docs/RESEARCH_LOG.md) | 研究紀錄，每次試完加一段 |
 | | [docs/SF_EVIDENCE.md](docs/SF_EVIDENCE.md) | 研究點講、評審可能問 |
-| **遲啲先用** | [docs/EEG_CONNECT.md](docs/EEG_CONNECT.md) | 連接頭帶（Windows） |
 | **做完咗** | [docs/TALE.md](docs/TALE.md)、[PowerPoint 大綱](docs/TALE_PPT_OUTLINE.md)、[計劃書](docs/tale/NeuroFocus_Lab.pdf) | TALE（12/3） |
 | | [TALE-Pilot-results/](TALE-Pilot-results/) | 11 月 pilot 結果 |
-| | [docs/archive/](docs/archive/) | 舊計劃，只作紀錄 |
+| | [docs/archive/](docs/archive/) | 舊計劃同腦電波文件，只作紀錄 |
 | **技術** | [溫書教材](docs/STUDY_MATERIALS_PRINT.md)、[數據庫結構](docs/supabase_schema.sql) | 網站用 |
 
-⚠️ **新方向係手機 App（Flutter），未開始寫。** 下面全部係**舊網站**嘅說明：航海遊戲、腦電波實驗。留低做紀錄，唔會搬晒去 App（點處理睇 [APP.md](docs/APP.md) 第七部分）。
+⚠️ **新方向係手機 App（Flutter），未開始寫。** 下面全部係**舊網站**嘅說明：航海遊戲、腦電波實驗。留低做紀錄，App 唔會用腦電波。
 
 ---
 
@@ -28,7 +27,7 @@
 
 | 用途 | 做法 |
 |---|---|
-| **真腦電波（Windows）** | 第一次：裝 Python 3 → 藍牙配對 `MindWave Mobile 2` → 雙擊 `install_eeg_bridge_windows.bat` → 雙擊 `check_eeg_windows.bat` 確認收到 raw data（[步驟](docs/EEG_CONNECT.md)）。之後每次：雙擊 **`start_2a_demo_windows.bat`**（會開 bridge＋本機網站＋Chrome `http://localhost:8000/#home`）。 |
+| **真腦電波（Windows）** | 第一次：裝 Python 3 → 藍牙配對 `MindWave Mobile 2` → 雙擊 `install_eeg_bridge_windows.bat` → 雙擊 `check_eeg_windows.bat` 確認收到 raw data（[步驟](docs/archive/EEG_CONNECT.md)）。之後每次：雙擊 **`start_2a_demo_windows.bat`**（會開 bridge＋本機網站＋Chrome `http://localhost:8000/#home`）。 |
 | **冇頭帶（任何電腦）** | `python3 serve_local.py`，開 `http://localhost:8000/#home`，揀「鏡頭」或者「示範」。 |
 | **Mac** | 只做網站／後備機：`start_demo_mac.command`。⚠️ MindWave Mobile 2 用舊式藍牙 Classic SPP，喺新版 macOS **經常配對到但攞唔到數據**，NeuroSky 亦停咗支援 macOS——**真腦電波一律用 Windows**。 |
 
@@ -69,7 +68,7 @@
 
 ## 3. 排解問題
 
-**連頭帶、收 raw data、錯誤對照** → **[docs/EEG_CONNECT.md](docs/EEG_CONNECT.md)**（IEYI 用過嘅步驟）。最短版本：新 AAA 電 → 配對 → 關晒其他用緊頭帶嘅程式 → 雙擊 `check_eeg_windows.bat` → 三項 PASS 先開網站。
+**連頭帶、收 raw data、錯誤對照** → **[docs/archive/EEG_CONNECT.md](docs/archive/EEG_CONNECT.md)**（IEYI 用過嘅步驟）。最短版本：新 AAA 電 → 配對 → 關晒其他用緊頭帶嘅程式 → 雙擊 `check_eeg_windows.bat` → 三項 PASS 先開網站。
 
 **網頁連唔到 bridge**：網址加 `?bridgeUrl=ws://127.0.0.1:8765`。要指定 port：`start_eeg_bridge_windows.bat COM5`。
 
