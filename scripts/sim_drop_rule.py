@@ -1,7 +1,7 @@
 """How often does the "focus drop" rule fire by chance, and how close is it?
 
 SIMULATED numbers only: no real brainwaves. It checks the rule in
-docs/SF_LONG_TERM.md before any headset data exists, so the rule is fixed
+docs/archive/SF_EEG_PLAN.md before any headset data exists, so the rule is fixed
 first. The noise settings are assumptions; replace them with values measured
 from the first real sessions and run again.
 

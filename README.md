@@ -1,18 +1,20 @@
 # NeuroFocus
 
-用 MindWave Mobile 2 腦電波頭帶（或者鏡頭／示範）做專注小實驗嘅網站。
+**幫學生用一個鐘，試出自己嘅溫書配方；之後休息完，準時返到嚟。**
 
-| 文件 | 內容 |
-|---|---|
-| [docs/TALE.md](docs/TALE.md) | TALE 12/3：To-do、流程、第 4 段次序、項目大綱、Pilot（n=3）、英文講稿、Q&A |
-| [docs/TALE_PPT_OUTLINE.md](docs/TALE_PPT_OUTLINE.md) | TALE PowerPoint 大綱：29 張投影片、每張時間、素材、Q&A 後備 |
-| [docs/SF_LONG_TERM.md](docs/SF_LONG_TERM.md) | 創科展＋長遠計劃：全部官方死線、三個步驟、每次溫書嘅日期、To-do、評分對照 |
-| [docs/SF_ASSUMPTIONS.md](docs/SF_ASSUMPTIONS.md) | **創科展新方向（草稿）**：9 條假設嘅證據、主實驗、溫書配方、同 YPT 比較 |
-| [docs/EEG_CONNECT.md](docs/EEG_CONNECT.md) | 連接頭帶：IEYI 經驗、Windows 步驟、錯誤對照、錄製指令 |
-| [TALE-Pilot-results/](TALE-Pilot-results/) | Pilot 結果：T0、T1、T2、Summary（自評圖、預測圖、結果頁截圖、CSV） |
-| [docs/tale/NeuroFocus_Lab.pdf](docs/tale/NeuroFocus_Lab.pdf) | 計劃書 |
-| [docs/STUDY_MATERIALS_PRINT.md](docs/STUDY_MATERIALS_PRINT.md) | 溫書模式教材紙本版（自動生成） |
-| [docs/supabase_schema.sql](docs/supabase_schema.sql) | 帳戶數據庫結構 |
+⭐ **先睇：[未來方向](docs/SF_LONG_TERM.md)**（大目標、點樣做、死線、5 條要答嘅問題）
+
+| | 文件 | 內容 |
+|---|---|---|
+| **而家** | [docs/SF_LONG_TERM.md](docs/SF_LONG_TERM.md) | 未來方向，淨係睇呢份就夠 |
+| | [docs/SF_EVIDENCE.md](docs/SF_EVIDENCE.md) | 查資料：研究點講、評審可能問、官方評分 |
+| **遲啲先用** | [docs/EEG_CONNECT.md](docs/EEG_CONNECT.md) | 連接頭帶（Windows） |
+| **做完咗** | [docs/TALE.md](docs/TALE.md)、[PowerPoint 大綱](docs/TALE_PPT_OUTLINE.md)、[計劃書](docs/tale/NeuroFocus_Lab.pdf) | TALE（12/3） |
+| | [TALE-Pilot-results/](TALE-Pilot-results/) | 11 月 pilot 結果 |
+| | [docs/archive/](docs/archive/) | 舊計劃，只作紀錄 |
+| **技術** | [溫書教材](docs/STUDY_MATERIALS_PRINT.md)、[數據庫結構](docs/supabase_schema.sql) | 網站用 |
+
+**網站而家做到乜**：比較兩個做法各一次（下面第 2 部分），可以用頭帶、鏡頭或者示範。「一個鐘試卡」同「開始／休息／返嚟」**未有**，係下一步。
 
 ---
 
