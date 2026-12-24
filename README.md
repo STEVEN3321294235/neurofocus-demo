@@ -7,8 +7,12 @@
 | | 文件 | 內容 |
 |---|---|---|
 | **而家** | [docs/PROPOSAL.md](docs/PROPOSAL.md) | 做乜、點樣試、死線、To-do list |
-| **補充** | [docs/EXECUTION.md](docs/EXECUTION.md) | 執行手冊：記錄紙、問卷、同意書、特別情況、研究紀錄 |
-| | [docs/SF_EVIDENCE.md](docs/SF_EVIDENCE.md) | 研究點講、評審可能問、官方評分 |
+| **補充** | [docs/EXECUTION.md](docs/EXECUTION.md) | 執行手冊：記錄紙、問卷、招募訊息、特別情況、大會要求 |
+| | [docs/MEASUREMENT.md](docs/MEASUREMENT.md) | 量度 scale、預期效果、限制 |
+| | [docs/SF_FIT.md](docs/SF_FIT.md) | 逐條官方評分、使唔使用 EEG |
+| | [docs/INNOVATION.md](docs/INNOVATION.md) | 創新、發展空間 |
+| | [docs/RESEARCH_LOG.md](docs/RESEARCH_LOG.md) | 研究紀錄，每次試完加一段 |
+| | [docs/SF_EVIDENCE.md](docs/SF_EVIDENCE.md) | 研究點講、評審可能問 |
 | **遲啲先用** | [docs/EEG_CONNECT.md](docs/EEG_CONNECT.md) | 連接頭帶（Windows） |
 | **做完咗** | [docs/TALE.md](docs/TALE.md)、[PowerPoint 大綱](docs/TALE_PPT_OUTLINE.md)、[計劃書](docs/tale/NeuroFocus_Lab.pdf) | TALE（12/3） |
 | | [TALE-Pilot-results/](TALE-Pilot-results/) | 11 月 pilot 結果 |
