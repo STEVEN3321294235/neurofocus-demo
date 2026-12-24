@@ -1,20 +1,21 @@
 # NeuroFocus
 
-**幫學生用一個鐘，試出自己嘅溫書配方；之後休息完，準時返到嚟。**
+**我哋幫你休息完，返嚟溫書。**
 
-⭐ **先睇：[未來方向](docs/SF_LONG_TERM.md)**（大目標、點樣做、死線、5 條要答嘅問題）
+⭐ **先睇：[Proposal](docs/PROPOSAL.md)**，睇呢份就明成個 project。
 
 | | 文件 | 內容 |
 |---|---|---|
-| **而家** | [docs/SF_LONG_TERM.md](docs/SF_LONG_TERM.md) | 未來方向，淨係睇呢份就夠 |
-| | [docs/SF_EVIDENCE.md](docs/SF_EVIDENCE.md) | 查資料：研究點講、評審可能問、官方評分 |
+| **而家** | [docs/PROPOSAL.md](docs/PROPOSAL.md) | 做乜、點樣試、死線、To-do list |
+| **補充** | [docs/EXECUTION.md](docs/EXECUTION.md) | 執行手冊：記錄紙、問卷、同意書、特別情況、研究紀錄 |
+| | [docs/SF_EVIDENCE.md](docs/SF_EVIDENCE.md) | 研究點講、評審可能問、官方評分 |
 | **遲啲先用** | [docs/EEG_CONNECT.md](docs/EEG_CONNECT.md) | 連接頭帶（Windows） |
 | **做完咗** | [docs/TALE.md](docs/TALE.md)、[PowerPoint 大綱](docs/TALE_PPT_OUTLINE.md)、[計劃書](docs/tale/NeuroFocus_Lab.pdf) | TALE（12/3） |
 | | [TALE-Pilot-results/](TALE-Pilot-results/) | 11 月 pilot 結果 |
 | | [docs/archive/](docs/archive/) | 舊計劃，只作紀錄 |
 | **技術** | [溫書教材](docs/STUDY_MATERIALS_PRINT.md)、[數據庫結構](docs/supabase_schema.sql) | 網站用 |
 
-**網站而家做到乜**：比較兩個做法各一次（下面第 2 部分），可以用頭帶、鏡頭或者示範。「一個鐘試卡」同「開始／休息／返嚟」**未有**，係下一步。
+**網站而家做到乜**：比較兩個做法各一次（下面第 2 部分），可以用頭帶、鏡頭或者示範。Proposal 入面嘅「試一個鐘」同「休息／返嚟」**未有**，係下一步。
 
 ---
 

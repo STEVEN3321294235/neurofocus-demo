@@ -5,7 +5,7 @@ Two ways to spend the sitting:
     A B        each method once; the second one is done when more tired
     A B B A    each method twice; tiredness adds up to the same on both sides
 
-Rule for A B B A, as in docs/SF_LONG_TERM.md: totals 2 or more apart, take the
+Rule for A B B A, as in docs/PROPOSAL.md: totals 2 or more apart, take the
 higher one; closer than that, the student takes the one they like. The worst
 case is assumed here: what they like is a coin toss.
 

@@ -1,6 +1,6 @@
 # 【舊計劃】用 EEG 搵「幾時跌專注」
 
-> ⏸ **已經唔用。** 而家嘅方向睇 [../SF_LONG_TERM.md](../SF_LONG_TERM.md)。留低係為咗研究紀錄，同埋第日想用返 EEG 嗰陣參考。
+> ⏸ **已經唔用。** 而家嘅方向睇 [../PROPOSAL.md](../PROPOSAL.md)。留低係為咗研究紀錄，同埋第日想用返 EEG 嗰陣參考。
 
 > 最後更新：2026-12-24（四）香港時間　狀態：創科展**已報名**
 > 相關：[連接頭帶（IEYI 經驗）](../EEG_CONNECT.md)・[TALE.md](../TALE.md)・[README](../../README.md)
