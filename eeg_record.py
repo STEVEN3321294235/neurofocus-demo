@@ -32,7 +32,7 @@ SILENT_SECONDS = 5          # then reopen the port
 CHECK_SECONDS = 60
 STILL = range(5, 25)        # blink test windows, in seconds
 BLINK = range(30, 40)
-FIND_TRIES = 3
+FIND_TRIES = 5              # at IEYI the headset often needed 2-3 off/on switches
 
 
 class Recorder(eeg_bridge.EEGBridge):
@@ -120,6 +120,7 @@ def find_headset(recorder, forced):
             except Exception as error:
                 text = str(error)
                 if BT_NOT_ANSWERING.search(text):
+                    recorder.bt_port_hint = port   # right port: try it first next time
                     print(f"  {port}: headset not answering. Switch it OFF then ON, and check the battery.")
                 elif "PermissionError" in text or "Access is denied" in text:
                     print(f"  {port}: in use. Close the EEG bridge and any NeuroSky app.")

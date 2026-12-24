@@ -6,7 +6,8 @@
 |---|---|
 | [docs/TALE.md](docs/TALE.md) | TALE 12/3：To-do、流程、第 4 段次序、項目大綱、Pilot（n=3）、英文講稿、Q&A |
 | [docs/TALE_PPT_OUTLINE.md](docs/TALE_PPT_OUTLINE.md) | TALE PowerPoint 大綱：29 張投影片、每張時間、素材、Q&A 後備 |
-| [docs/SF_LONG_TERM.md](docs/SF_LONG_TERM.md) | 創科展＋長遠：搵出幾時跌專注、跌之前提休息；日程、To-do、規則、試用設計、官方評分對照 |
+| [docs/SF_LONG_TERM.md](docs/SF_LONG_TERM.md) | 創科展＋長遠計劃：全部官方死線、三個步驟、每次溫書嘅日期、To-do、評分對照 |
+| [docs/EEG_CONNECT.md](docs/EEG_CONNECT.md) | 連接頭帶：IEYI 經驗、Windows 步驟、錯誤對照、錄製指令 |
 | [TALE-Pilot-results/](TALE-Pilot-results/) | Pilot 結果：T0、T1、T2、Summary（自評圖、預測圖、結果頁截圖、CSV） |
 | [docs/tale/NeuroFocus_Lab.pdf](docs/tale/NeuroFocus_Lab.pdf) | 計劃書 |
 | [docs/STUDY_MATERIALS_PRINT.md](docs/STUDY_MATERIALS_PRINT.md) | 溫書模式教材紙本版（自動生成） |
@@ -18,7 +19,7 @@
 
 | 用途 | 做法 |
 |---|---|
-| **真腦電波（Windows）** | 第一次：裝 Python 3 → 藍牙配對 `MindWave Mobile 2` → 雙擊 `install_eeg_bridge_windows.bat` → 雙擊 `check_eeg_windows.bat` 確認收到 raw data（見「3」）。之後每次：雙擊 **`start_2a_demo_windows.bat`**（會開 bridge＋本機網站＋Chrome `http://localhost:8000/#home`）。 |
+| **真腦電波（Windows）** | 第一次：裝 Python 3 → 藍牙配對 `MindWave Mobile 2` → 雙擊 `install_eeg_bridge_windows.bat` → 雙擊 `check_eeg_windows.bat` 確認收到 raw data（[步驟](docs/EEG_CONNECT.md)）。之後每次：雙擊 **`start_2a_demo_windows.bat`**（會開 bridge＋本機網站＋Chrome `http://localhost:8000/#home`）。 |
 | **冇頭帶（任何電腦）** | `python3 serve_local.py`，開 `http://localhost:8000/#home`，揀「鏡頭」或者「示範」。 |
 | **Mac** | 只做網站／後備機：`start_demo_mac.command`。⚠️ MindWave Mobile 2 用舊式藍牙 Classic SPP，喺新版 macOS **經常配對到但攞唔到數據**，NeuroSky 亦停咗支援 macOS——**真腦電波一律用 Windows**。 |
 
@@ -59,27 +60,9 @@
 
 ## 3. 排解問題
 
-**第一次連頭帶（Windows）：先確認收到 raw data，先開網站**
-1. **準備**：Windows 電腦、Python 3、新 AAA 電池。雙擊 `install_eeg_bridge_windows.bat` 裝一次。
-2. **關晒其他程式**：頭帶同一時間只可以連一個 app 同一部機。手機藍牙要關，NeuroSky app 同 bridge 視窗都要關。
-3. **配對**：開頭帶 → Windows 設定 → 藍牙與裝置 → 新增裝置 → 揀 `MindWave Mobile`。問密碼就入 `0000`。搵唔到，就將「藍牙裝置探索」由預設改做**進階**。
-4. **戴好**：感應器貼實額頭皮膚，耳夾夾耳珠，撥開頭髮。
-5. **測試**：雙擊 **`check_eeg_windows.bat`**，坐定 60 秒，見到提示就用力眨眼。三項都 `PASS` 就搞掂。
+**連頭帶、收 raw data、錯誤對照** → **[docs/EEG_CONNECT.md](docs/EEG_CONNECT.md)**（IEYI 用過嘅步驟）。最短版本：新 AAA 電 → 配對 → 關晒其他用緊頭帶嘅程式 → 雙擊 `check_eeg_windows.bat` → 三項 PASS 先開網站。
 
-| 測試畫面 | 即係 | 做乜 |
-|---|---|---|
-| `No Bluetooth OUTGOING port` | 配對咗，但 Windows 冇開到數據 port（[NeuroSky](https://support.neurosky.com/kb/mindwave-mobile-2/cant-get-connection-with-mindwave-mobile-2) 話 Windows 10 有時會咁） | 移除裝置 → 重開機 → 再配對；更新藍牙驅動程式 |
-| `headset not answering` | 搵到 port，頭帶冇回應 | 頭帶熄咗再開；換電 |
-| `in use` | 有其他程式霸住 | 關 bridge 視窗同 NeuroSky app |
-| `opened, but no headset data` | 多數係錯 port | 等佢試下一個；或者 `check_eeg_windows.bat COM5` 指定 |
-| `FAIL Contact` | 連到，但貼得唔好 | 抹額頭同感應器，再調位置 |
-| `contact and bands arrive but raw samples do not` | 頭帶冇送 raw | 影低畫面，寫入研究紀錄 |
-
-睇 port：喺資料夾開 cmd，行 `check_eeg_windows.bat --list`。錄 15 分鐘：`check_eeg_windows.bat --minutes 15 --name P1`（名用代號，唔用真名）。
-
-**過咗測試先開網站**：雙擊 `start_2a_demo_windows.bat`。要指定 port 就行 `start_eeg_bridge_windows.bat COM5`。網頁連唔到 bridge：網址加 `?bridgeUrl=ws://127.0.0.1:8765`。
-
-**raw data 喺邊**：`eeg_data/` 入面兩個 CSV。`_raw.csv` 係每秒約 512 個原始數值（頭帶自己嘅單位，唔係 µV）；`_seconds.csv` 係每秒一行，有接觸、專注分同 8 個頻段。只留喺部電腦，唔會上傳或者 commit。網站本身唔會存 raw。
+**網頁連唔到 bridge**：網址加 `?bridgeUrl=ws://127.0.0.1:8765`。要指定 port：`start_eeg_bridge_windows.bat COM5`。
 
 **訊號**：bridge 嘅 signal 係 100 = 接觸完美；≥70 良好、30–69 弱、<30 冇接觸。eSense 0 當「冇讀數」，唔當 0 分。
 
