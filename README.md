@@ -7,6 +7,7 @@
 | [docs/TALE.md](docs/TALE.md) | TALE 12/3：To-do、流程、第 4 段次序、項目大綱、Pilot（n=3）、英文講稿、Q&A |
 | [docs/TALE_PPT_OUTLINE.md](docs/TALE_PPT_OUTLINE.md) | TALE PowerPoint 大綱：29 張投影片、每張時間、素材、Q&A 後備 |
 | [docs/SF_LONG_TERM.md](docs/SF_LONG_TERM.md) | 創科展＋長遠計劃：全部官方死線、三個步驟、每次溫書嘅日期、To-do、評分對照 |
+| [docs/SF_ASSUMPTIONS.md](docs/SF_ASSUMPTIONS.md) | **創科展新方向（草稿）**：9 條假設嘅證據、主實驗、溫書配方、同 YPT 比較 |
 | [docs/EEG_CONNECT.md](docs/EEG_CONNECT.md) | 連接頭帶：IEYI 經驗、Windows 步驟、錯誤對照、錄製指令 |
 | [TALE-Pilot-results/](TALE-Pilot-results/) | Pilot 結果：T0、T1、T2、Summary（自評圖、預測圖、結果頁截圖、CSV） |
 | [docs/tale/NeuroFocus_Lab.pdf](docs/tale/NeuroFocus_Lab.pdf) | 計劃書 |
