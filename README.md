@@ -1,13 +1,14 @@
 # NeuroFocus
 
-**我哋幫你休息完，返嚟溫書。**
+**我哋幫你休息完，返嚟溫書。** 一個手機 App，入面住咗隻寵物：令你分心嗰部手機，變做叫你返嚟嗰部。
 
 ⭐ **先睇：[Proposal](docs/PROPOSAL.md)**，睇呢份就明成個 project。
 
 | | 文件 | 內容 |
 |---|---|---|
 | **而家** | [docs/PROPOSAL.md](docs/PROPOSAL.md) | 做乜、點樣試、死線、To-do list |
-| **補充** | [docs/EXECUTION.md](docs/EXECUTION.md) | 執行手冊：記錄紙、問卷、招募訊息、特別情況、大會要求 |
+| **補充** | [docs/APP.md](docs/APP.md) | App 同寵物設計：畫面、幾時做乜、搗蛋規矩、分兩步整 |
+| | [docs/EXECUTION.md](docs/EXECUTION.md) | 執行手冊：記錄紙、問卷、招募訊息、特別情況、App 檢查清單、大會要求 |
 | | [docs/MEASUREMENT.md](docs/MEASUREMENT.md) | 量度 scale、預期效果、限制 |
 | | [docs/SF_FIT.md](docs/SF_FIT.md) | 逐條官方評分、使唔使用 EEG |
 | | [docs/INNOVATION.md](docs/INNOVATION.md) | 創新、發展空間 |
@@ -19,7 +20,7 @@
 | | [docs/archive/](docs/archive/) | 舊計劃，只作紀錄 |
 | **技術** | [溫書教材](docs/STUDY_MATERIALS_PRINT.md)、[數據庫結構](docs/supabase_schema.sql) | 網站用 |
 
-**網站而家做到乜**：比較兩個做法各一次（下面第 2 部分），可以用頭帶、鏡頭或者示範。Proposal 入面嘅「試一個鐘」同「休息／返嚟」**未有**，係下一步。
+⚠️ **新方向係手機 App（Flutter），未開始寫。** 下面全部係**舊網站**嘅說明：航海遊戲、腦電波實驗。留低做紀錄，唔會搬晒去 App（點處理睇 [APP.md](docs/APP.md) 第七部分）。
 
 ---
 
