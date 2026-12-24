@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 336" role="img" aria-label="六個畫面草圖：開始、溫書中、問攰唔攰、出嚟搵你、返到嚟、寵物放假日">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 336" role="img" aria-label="五個畫面草圖：開始、溫書中、出嚟叫你、返到嚟、冇寵物嗰日">
 <rect width="960" height="336" fill="#fff"/>
-<g transform="translate(6,6)"><rect width="148" height="262" rx="16" fill="#fff" stroke="#1f2328" stroke-width="2"/>
+<g transform="translate(8,6)"><rect width="148" height="262" rx="16" fill="#fff" stroke="#1f2328" stroke-width="2"/>
 <text x="74.0" y="288" text-anchor="middle" font-size="16.5" font-weight="700" fill="#1f2328" font-family="-apple-system,'PingFang HK','Noto Sans HK','Noto Sans CJK TC','Microsoft JhengHei',sans-serif">1. 開始</text>
 <text x="74.0" y="309" text-anchor="middle" font-size="13.5" font-weight="400" fill="#57606a" font-family="-apple-system,'PingFang HK','Noto Sans HK','Noto Sans CJK TC','Microsoft JhengHei',sans-serif">寫低第一題</text>
 <ellipse cx="74" cy="62" rx="34" ry="31.28" fill="#fff8e8" stroke="#8a5a00" stroke-width="2"/>
@@ -14,7 +14,7 @@
 <rect x="14" y="210" width="120" height="30" rx="7" fill="#1f2328" stroke="#1f2328" stroke-width="1.6"/>
 <text x="74.0" y="230.4" text-anchor="middle" font-size="15" font-weight="700" fill="#fff" font-family="-apple-system,'PingFang HK','Noto Sans HK','Noto Sans CJK TC','Microsoft JhengHei',sans-serif">開始</text>
 </g>
-<g transform="translate(166,6)"><rect width="148" height="262" rx="16" fill="#fff" stroke="#1f2328" stroke-width="2"/>
+<g transform="translate(205,6)"><rect width="148" height="262" rx="16" fill="#fff" stroke="#1f2328" stroke-width="2"/>
 <text x="74.0" y="288" text-anchor="middle" font-size="16.5" font-weight="700" fill="#1f2328" font-family="-apple-system,'PingFang HK','Noto Sans HK','Noto Sans CJK TC','Microsoft JhengHei',sans-serif">2. 溫書中</text>
 <text x="74.0" y="309" text-anchor="middle" font-size="13.5" font-weight="400" fill="#57606a" font-family="-apple-system,'PingFang HK','Noto Sans HK','Noto Sans CJK TC','Microsoft JhengHei',sans-serif">唔出聲，淨係眨眼</text>
 <ellipse cx="74" cy="92" rx="46" ry="42.32" fill="#fff8e8" stroke="#8a5a00" stroke-width="2"/>
@@ -28,24 +28,8 @@
 <rect x="78" y="226" width="56" height="24" rx="7" fill="#fff" stroke="#1f2328" stroke-width="1.6"/>
 <text x="106.0" y="243.4" text-anchor="middle" font-size="15" font-weight="400" fill="#1f2328" font-family="-apple-system,'PingFang HK','Noto Sans HK','Noto Sans CJK TC','Microsoft JhengHei',sans-serif">收工</text>
 </g>
-<g transform="translate(326,6)"><rect width="148" height="262" rx="16" fill="#fff" stroke="#1f2328" stroke-width="2"/>
-<text x="74.0" y="288" text-anchor="middle" font-size="16.5" font-weight="700" fill="#1f2328" font-family="-apple-system,'PingFang HK','Noto Sans HK','Noto Sans CJK TC','Microsoft JhengHei',sans-serif">3. 舉牌</text>
-<text x="74.0" y="309" text-anchor="middle" font-size="13.5" font-weight="400" fill="#57606a" font-family="-apple-system,'PingFang HK','Noto Sans HK','Noto Sans CJK TC','Microsoft JhengHei',sans-serif">每一輪只問一次</text>
-<rect x="28" y="14" width="92" height="32" rx="5" fill="#fff" stroke="#8a5a00" stroke-width="2"/><line x1="74" y1="46" x2="74" y2="58" stroke="#8a5a00" stroke-width="2"/>
-<text x="74" y="36" text-anchor="middle" font-size="16" font-weight="700" fill="#8a5a00" font-family="-apple-system,'PingFang HK','Noto Sans HK','Noto Sans CJK TC','Microsoft JhengHei',sans-serif">攰唔攰？</text>
-<ellipse cx="74" cy="90" rx="33" ry="30.360000000000003" fill="#fff8e8" stroke="#8a5a00" stroke-width="2"/>
-<circle cx="62.120000000000005" cy="93.3" r="4.29" fill="#1f2328"/>
-<circle cx="85.88" cy="93.3" r="4.29" fill="#1f2328"/>
-<path d="M69 103.86 q5 5 10 0" fill="none" stroke="#1f2328" stroke-width="2" stroke-linecap="round"/>
-<rect x="14" y="142" width="120" height="30" rx="7" fill="#fff" stroke="#1f2328" stroke-width="1.6"/>
-<text x="74.0" y="162.4" text-anchor="middle" font-size="15" font-weight="400" fill="#1f2328" font-family="-apple-system,'PingFang HK','Noto Sans HK','Noto Sans CJK TC','Microsoft JhengHei',sans-serif">仲得</text>
-<rect x="14" y="178" width="120" height="30" rx="7" fill="#fff" stroke="#1f2328" stroke-width="1.6"/>
-<text x="74.0" y="198.4" text-anchor="middle" font-size="15" font-weight="400" fill="#1f2328" font-family="-apple-system,'PingFang HK','Noto Sans HK','Noto Sans CJK TC','Microsoft JhengHei',sans-serif">攰喇</text>
-<rect x="14" y="214" width="120" height="30" rx="7" fill="#fff" stroke="#1f2328" stroke-width="1.6"/>
-<text x="74.0" y="234.4" text-anchor="middle" font-size="15" font-weight="400" fill="#1f2328" font-family="-apple-system,'PingFang HK','Noto Sans HK','Noto Sans CJK TC','Microsoft JhengHei',sans-serif">走咗神</text>
-</g>
-<g transform="translate(486,6)"><rect width="148" height="262" rx="16" fill="#fff" stroke="#1f2328" stroke-width="2"/>
-<text x="74.0" y="288" text-anchor="middle" font-size="16.5" font-weight="700" fill="#1f2328" font-family="-apple-system,'PingFang HK','Noto Sans HK','Noto Sans CJK TC','Microsoft JhengHei',sans-serif">4. 出嚟搵你</text>
+<g transform="translate(402,6)"><rect width="148" height="262" rx="16" fill="#fff" stroke="#1f2328" stroke-width="2"/>
+<text x="74.0" y="288" text-anchor="middle" font-size="16.5" font-weight="700" fill="#1f2328" font-family="-apple-system,'PingFang HK','Noto Sans HK','Noto Sans CJK TC','Microsoft JhengHei',sans-serif">3. 出嚟叫你</text>
 <text x="74.0" y="309" text-anchor="middle" font-size="13.5" font-weight="400" fill="#57606a" font-family="-apple-system,'PingFang HK','Noto Sans HK','Noto Sans CJK TC','Microsoft JhengHei',sans-serif">你喺其他 App</text>
 <rect x="8" y="18" width="132" height="96" rx="10" fill="#fff" stroke="#8a5a00" stroke-width="2"/>
 <ellipse cx="29" cy="40" rx="13" ry="11.96" fill="#fff8e8" stroke="#8a5a00" stroke-width="2"/>
@@ -59,8 +43,8 @@
 <rect x="16" y="218" width="90" height="10" rx="5" fill="#eaeef2"/>
 <rect x="16" y="236" width="64" height="10" rx="5" fill="#eaeef2"/>
 </g>
-<g transform="translate(646,6)"><rect width="148" height="262" rx="16" fill="#fff" stroke="#1f2328" stroke-width="2"/>
-<text x="74.0" y="288" text-anchor="middle" font-size="16.5" font-weight="700" fill="#1f2328" font-family="-apple-system,'PingFang HK','Noto Sans HK','Noto Sans CJK TC','Microsoft JhengHei',sans-serif">5. 返到嚟</text>
+<g transform="translate(599,6)"><rect width="148" height="262" rx="16" fill="#fff" stroke="#1f2328" stroke-width="2"/>
+<text x="74.0" y="288" text-anchor="middle" font-size="16.5" font-weight="700" fill="#1f2328" font-family="-apple-system,'PingFang HK','Noto Sans HK','Noto Sans CJK TC','Microsoft JhengHei',sans-serif">4. 返到嚟</text>
 <text x="74.0" y="309" text-anchor="middle" font-size="13.5" font-weight="400" fill="#57606a" font-family="-apple-system,'PingFang HK','Noto Sans HK','Noto Sans CJK TC','Microsoft JhengHei',sans-serif">三粒掣兩種日子都有</text>
 <ellipse cx="74" cy="54" rx="32" ry="29.44" fill="#fff8e8" stroke="#8a5a00" stroke-width="2"/>
 <path d="M57.480000000000004 59.2 q5 -7 10 0" fill="none" stroke="#1f2328" stroke-width="2.4" stroke-linecap="round"/>
@@ -75,10 +59,10 @@
 <rect x="14" y="222" width="120" height="30" rx="7" fill="#fff" stroke="#1f2328" stroke-width="1.6"/>
 <text x="74.0" y="242.4" text-anchor="middle" font-size="15" font-weight="400" fill="#1f2328" font-family="-apple-system,'PingFang HK','Noto Sans HK','Noto Sans CJK TC','Microsoft JhengHei',sans-serif">嗰陣收咗工</text>
 </g>
-<g transform="translate(806,6)"><rect width="148" height="262" rx="16" fill="#fff" stroke="#1f2328" stroke-width="2"/>
-<text x="74.0" y="288" text-anchor="middle" font-size="16.5" font-weight="700" fill="#1f2328" font-family="-apple-system,'PingFang HK','Noto Sans HK','Noto Sans CJK TC','Microsoft JhengHei',sans-serif">6. 寵物放假日</text>
+<g transform="translate(796,6)"><rect width="148" height="262" rx="16" fill="#fff" stroke="#1f2328" stroke-width="2"/>
+<text x="74.0" y="288" text-anchor="middle" font-size="16.5" font-weight="700" fill="#1f2328" font-family="-apple-system,'PingFang HK','Noto Sans HK','Noto Sans CJK TC','Microsoft JhengHei',sans-serif">5. 冇寵物嗰日</text>
 <text x="74.0" y="309" text-anchor="middle" font-size="13.5" font-weight="400" fill="#57606a" font-family="-apple-system,'PingFang HK','Noto Sans HK','Noto Sans CJK TC','Microsoft JhengHei',sans-serif">普通計時器</text>
-<text x="74" y="40" text-anchor="middle" font-size="14" font-weight="400" fill="#57606a" font-family="-apple-system,'PingFang HK','Noto Sans HK','Noto Sans CJK TC','Microsoft JhengHei',sans-serif">隻寵物今日放假</text>
+<text x="74" y="40" text-anchor="middle" font-size="14" font-weight="400" fill="#57606a" font-family="-apple-system,'PingFang HK','Noto Sans HK','Noto Sans CJK TC','Microsoft JhengHei',sans-serif">今日冇寵物</text>
 <circle cx="74" cy="112" r="48" fill="none" stroke="#8c959f" stroke-width="2"/>
 <text x="74" y="120" text-anchor="middle" font-size="23" font-weight="700" fill="#1f2328" font-family="-apple-system,'PingFang HK','Noto Sans HK','Noto Sans CJK TC','Microsoft JhengHei',sans-serif">12:40</text>
 <rect x="14" y="188" width="120" height="30" rx="7" fill="#1f2328" stroke="#1f2328" stroke-width="1.6"/>

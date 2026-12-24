@@ -9,3 +9,4 @@
 | 3. 腦電波搵規律 | 12/24 上晝 | 搵出幾時跌專注 | [plans/3-eeg/](plans/3-eeg/) |
 | 4. 休息完返嚟 | 12/24 | 用網站記錄返嚟幾多次，分三關 | [plans/4-break/](plans/4-break/) |
 | 5. 手機寵物 App，第一稿 | 12/24 下晝 | 七份文件，之後合併做三份 | [plans/5-app-first-draft/](plans/5-app-first-draft/) |
+| 5. 手機寵物 App，第二稿 | 12/24 夜晚 | 三份長文件，之後刪走一半 | [plans/5-app-second-draft/](plans/5-app-second-draft/) |

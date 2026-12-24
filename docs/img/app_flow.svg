@@ -1,9 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 430" role="img" aria-label="App 流程：開始，溫書中，休息十分鐘，夠鐘，返到嚟，再溫書。走咗或者過咗鐘未返，寵物喺一、四、十分鐘搵你。虛線係淨係寵物返工日先有。">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 430" role="img" aria-label="App 流程：開始，溫書中，休息十分鐘，夠鐘，返到嚟，再溫書。走咗或者過咗鐘未返，寵物喺一、四、十分鐘搵你。虛線係淨係有寵物嗰日先有。">
 <rect width="960" height="430" fill="#fff"/>
 <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#57606a"/></marker><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#8a5a00"/></marker></defs>
 <rect x="20" y="70" width="150" height="66" rx="8" fill="#fff" stroke="#1f2328" stroke-width="2"/>
 <text x="95.0" y="99.0" text-anchor="middle" font-size="19" font-weight="700" fill="#1f2328" font-family="-apple-system,'PingFang HK','Noto Sans HK','Noto Sans CJK TC','Microsoft JhengHei',sans-serif">開始</text>
-<text x="95.0" y="122.0" text-anchor="middle" font-size="14.5" font-weight="400" fill="#57606a" font-family="-apple-system,'PingFang HK','Noto Sans HK','Noto Sans CJK TC','Microsoft JhengHei',sans-serif">睇今日返工定放假</text>
+<text x="95.0" y="122.0" text-anchor="middle" font-size="14.5" font-weight="400" fill="#57606a" font-family="-apple-system,'PingFang HK','Noto Sans HK','Noto Sans CJK TC','Microsoft JhengHei',sans-serif">睇今日有冇寵物</text>
 <rect x="250" y="70" width="180" height="66" rx="8" fill="#fff" stroke="#1f2328" stroke-width="2"/>
 <text x="340.0" y="99.0" text-anchor="middle" font-size="19" font-weight="700" fill="#1f2328" font-family="-apple-system,'PingFang HK','Noto Sans HK','Noto Sans CJK TC','Microsoft JhengHei',sans-serif">溫書中</text>
 <text x="340.0" y="122.0" text-anchor="middle" font-size="14.5" font-weight="400" fill="#57606a" font-family="-apple-system,'PingFang HK','Noto Sans HK','Noto Sans CJK TC','Microsoft JhengHei',sans-serif">靜靜哋</text>
@@ -14,7 +14,7 @@
 <text x="865.0" y="99.0" text-anchor="middle" font-size="19" font-weight="700" fill="#1f2328" font-family="-apple-system,'PingFang HK','Noto Sans HK','Noto Sans CJK TC','Microsoft JhengHei',sans-serif">夠鐘</text>
 <text x="865.0" y="122.0" text-anchor="middle" font-size="14.5" font-weight="400" fill="#57606a" font-family="-apple-system,'PingFang HK','Noto Sans HK','Noto Sans CJK TC','Microsoft JhengHei',sans-serif">響一聲</text>
 <rect x="530" y="250" width="230" height="66" rx="8" fill="#fff8e8" stroke="#8a5a00" stroke-width="2" stroke-dasharray="7 5"/>
-<text x="645.0" y="279.0" text-anchor="middle" font-size="19" font-weight="700" fill="#8a5a00" font-family="-apple-system,'PingFang HK','Noto Sans HK','Noto Sans CJK TC','Microsoft JhengHei',sans-serif">寵物搵你</text>
+<text x="645.0" y="279.0" text-anchor="middle" font-size="19" font-weight="700" fill="#8a5a00" font-family="-apple-system,'PingFang HK','Noto Sans HK','Noto Sans CJK TC','Microsoft JhengHei',sans-serif">寵物叫你</text>
 <text x="645.0" y="302.0" text-anchor="middle" font-size="14.5" font-weight="400" fill="#8a5a00" font-family="-apple-system,'PingFang HK','Noto Sans HK','Noto Sans CJK TC','Microsoft JhengHei',sans-serif">1、4、10 分鐘，之後停手</text>
 <rect x="250" y="250" width="180" height="66" rx="8" fill="#fff" stroke="#1f2328" stroke-width="2"/>
 <text x="340.0" y="279.0" text-anchor="middle" font-size="19" font-weight="700" fill="#1f2328" font-family="-apple-system,'PingFang HK','Noto Sans HK','Noto Sans CJK TC','Microsoft JhengHei',sans-serif">返到嚟</text>
@@ -25,9 +25,6 @@
 <rect x="35" y="14" width="120" height="32" rx="6" fill="#fff8e8" stroke="#8a5a00" stroke-width="2" stroke-dasharray="7 5"/>
 <text x="95.0" y="36" text-anchor="middle" font-size="15.5" font-weight="700" fill="#8a5a00" font-family="-apple-system,'PingFang HK','Noto Sans HK','Noto Sans CJK TC','Microsoft JhengHei',sans-serif">寫低第一題</text>
 <path d="M95 46 V68" stroke="#8a5a00" stroke-width="2" stroke-dasharray="7 5" fill="none"/>
-<rect x="262" y="14" width="156" height="32" rx="6" fill="#fff8e8" stroke="#8a5a00" stroke-width="2" stroke-dasharray="7 5"/>
-<text x="340.0" y="36" text-anchor="middle" font-size="15.5" font-weight="700" fill="#8a5a00" font-family="-apple-system,'PingFang HK','Noto Sans HK','Noto Sans CJK TC','Microsoft JhengHei',sans-serif">舉牌：攰唔攰？</text>
-<path d="M340 46 V68" stroke="#8a5a00" stroke-width="2" stroke-dasharray="7 5" fill="none"/>
 <rect x="537" y="14" width="156" height="32" rx="6" fill="#fff8e8" stroke="#8a5a00" stroke-width="2" stroke-dasharray="7 5"/>
 <text x="615.0" y="36" text-anchor="middle" font-size="15.5" font-weight="700" fill="#8a5a00" font-family="-apple-system,'PingFang HK','Noto Sans HK','Noto Sans CJK TC','Microsoft JhengHei',sans-serif">寫低返嚟做邊題</text>
 <path d="M615 46 V68" stroke="#8a5a00" stroke-width="2" stroke-dasharray="7 5" fill="none"/>
@@ -45,7 +42,7 @@
 <path d="M530 283 H434" fill="none" stroke="#8a5a00" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#b)"/>
 <text x="482" y="272" text-anchor="middle" font-size="14.5" font-weight="400" fill="#8a5a00" font-family="-apple-system,'PingFang HK','Noto Sans HK','Noto Sans CJK TC','Microsoft JhengHei',sans-serif">返去溫書</text>
 <path d="M905 136 V386 H410 V319" fill="none" stroke="#57606a" stroke-width="2" marker-end="url(#a)"/>
-<text x="658" y="378" text-anchor="middle" font-size="14.5" font-weight="400" fill="#57606a" font-family="-apple-system,'PingFang HK','Noto Sans HK','Noto Sans CJK TC','Microsoft JhengHei',sans-serif">自己返嚟（準時，或者寵物放假日）</text>
+<text x="658" y="378" text-anchor="middle" font-size="14.5" font-weight="400" fill="#57606a" font-family="-apple-system,'PingFang HK','Noto Sans HK','Noto Sans CJK TC','Microsoft JhengHei',sans-serif">自己返嚟（準時，或者冇寵物嗰日）</text>
 <path d="M350 250 V140" fill="none" stroke="#57606a" stroke-width="2" marker-end="url(#a)"/>
 <text x="342" y="216" text-anchor="end" font-size="14.5" font-weight="400" fill="#57606a" font-family="-apple-system,'PingFang HK','Noto Sans HK','Noto Sans CJK TC','Microsoft JhengHei',sans-serif">繼續溫</text>
 <path d="M272 136 V190 H95 V247" fill="none" stroke="#57606a" stroke-width="2" marker-end="url(#a)"/>
@@ -53,5 +50,5 @@
 <line x1="20" y1="414" x2="62" y2="414" stroke="#1f2328" stroke-width="2"/>
 <text x="70" y="419" text-anchor="start" font-size="14.5" font-weight="400" fill="#1f2328" font-family="-apple-system,'PingFang HK','Noto Sans HK','Noto Sans CJK TC','Microsoft JhengHei',sans-serif">兩種日子都有</text>
 <line x1="200" y1="414" x2="242" y2="414" stroke="#8a5a00" stroke-width="2" stroke-dasharray="7 5"/>
-<text x="250" y="419" text-anchor="start" font-size="14.5" font-weight="400" fill="#8a5a00" font-family="-apple-system,'PingFang HK','Noto Sans HK','Noto Sans CJK TC','Microsoft JhengHei',sans-serif">淨係寵物返工日先有</text>
+<text x="250" y="419" text-anchor="start" font-size="14.5" font-weight="400" fill="#8a5a00" font-family="-apple-system,'PingFang HK','Noto Sans HK','Noto Sans CJK TC','Microsoft JhengHei',sans-serif">淨係有寵物嗰日先有</text>
 </svg>

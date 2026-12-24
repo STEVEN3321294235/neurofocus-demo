@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="zh-HK"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>寵物叫你返嚟</title>
+<meta name="claude:search" content="A playable demo of a cute phone pet that calls students back to their books after a break. Set the question to come back to, take a break, ignore the alarm and the pet calls three times while a counter shows the minutes lost. Try it with and without the pet and compare. A cartoon desk scene in teal, wood and coral; a focus timer or study buddy.">
+<link href="https://fonts.googleapis.com/css2?family=Chiron+GoRound+TC:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--wall:light-dark(#1c8f8d,#0d3d42);--wall2:light-dark(#33a9a3,#14525a);--desk:light-dark(#e3a765,#7b4e29);--edge:light-dark(#b97a3c,#54331a);--ink:light-dark(#2a1808,#fff1da);--card:light-dark(#fff6e6,#3a2413);--hot:light-dark(#d93f20,#ff7a5c);--onhot:light-dark(#fff,#2a0d05);--sky:light-dark(#ffd76a,#1b2c52);--far:light-dark(#f2a65a,#2b4274);--near:light-dark(#c96f3b,#3b5690)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;color:var(--ink);background:var(--desk);font:17px/1.5 "Chiron GoRound TC","Noto Sans HK","PingFang HK","Microsoft JhengHei",sans-serif;overflow-x:clip}
+main{min-height:100%;display:flex;flex-direction:column}
+.room{position:relative;background:linear-gradient(var(--wall),var(--wall2));padding:max(14px,env(safe-area-inset-top)) 16px 0;border-bottom:10px solid var(--edge)}
+h1{margin:0;text-align:center;color:#fff;font-size:clamp(25px,7vw,38px);font-weight:900;line-height:1.1}
+.room>p{margin:4px 0 0;text-align:center;color:#e4fbf6;font-size:15px}
+svg{display:block;width:100%;max-width:560px;height:min(44vh,430px);margin:0 auto -6px}
+#say{position:absolute;left:50%;top:92px;transform:translateX(-50%);width:max-content;max-width:min(86vw,420px);padding:10px 18px;border-radius:18px;background:#fff;color:#2a1808;font-size:20px;font-weight:700;text-align:center;box-shadow:0 5px 0 rgba(0,0,0,.18)}
+#say:empty{display:none}#say::after{content:"";position:absolute;left:calc(50% - 10px);bottom:-13px;border:solid transparent;border-width:14px 10px 0;border-top-color:#fff}
+.desk{flex:1;width:100%;max-width:600px;margin:0 auto;padding:16px 16px max(20px,env(safe-area-inset-bottom));display:grid;gap:13px;align-content:start}
+#big{font-size:clamp(34px,10vw,52px);font-weight:900;line-height:1.05;text-align:center;font-variant-numeric:tabular-nums}
+#hint{margin:0;text-align:center}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1 1 130px}
+label{font-weight:700}input{width:100%;min-height:50px;margin-top:4px;padding:0 14px;border:2px solid var(--edge);border-radius:14px;background:var(--card);color:var(--ink);font-family:inherit;font-size:19px;font-weight:700}
+button{min-height:52px;padding:0 16px;border:0;border-radius:16px;background:var(--card);color:var(--ink);font-family:inherit;font-size:19px;font-weight:700;line-height:1.2;box-shadow:0 4px 0 var(--edge);cursor:pointer}
+button.main{background:var(--hot);color:var(--onhot);font-size:23px;min-height:58px}[hidden]{display:none!important}button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--edge)}
+button[aria-pressed=true]{outline:3px solid var(--hot);outline-offset:-3px}:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.score{display:grid;gap:7px;padding:13px 15px;border-radius:16px;background:var(--card)}.score h2{margin:0;font-size:17px;font-weight:700}
+.bar{display:grid;grid-template-columns:4.2em minmax(0,1fr) 5em;align-items:center;gap:8px;font-size:16px}.bar b{text-align:right;font-variant-numeric:tabular-nums}
+.bar i{display:block;height:18px;border-radius:9px;background:var(--hot)}.bar.no i{background:var(--edge)}.bar span{display:block;border-radius:9px;background:light-dark(#ecd9bb,#54361f)}
+.score p,.foot{margin:0;font-size:14.5px}.foot{text-align:center}
+#pet{transform-box:fill-box;transform-origin:50% 100%;cursor:pointer}.breath{transform-box:fill-box;transform-origin:50% 100%;animation:br 3.6s ease-in-out infinite}.lids{transform-box:fill-box;transform-origin:center;animation:bl 5s infinite}.armR{transform-origin:276px 262px}
+.m{display:none}[data-mood=look] .open,[data-mood=call] .open,[data-mood=read] .down,[data-mood=quiet] .down,[data-mood=happy] .glad,[data-mood=look] .smile,[data-mood=happy] .smile,[data-mood=happy] .cheek,[data-mood=call] .oh,[data-mood=call] .cheek{display:block}
+[data-mood=call] #pet{animation:hop .55s ease-in-out infinite}[data-mood=call] .armR{animation:wave .3s ease-in-out infinite alternate}[data-mood=happy] #pet{animation:jump .5s ease-out 2}
+.gone #pet,.gone #shade{display:none}.alarm{display:none}.gone .alarm{display:block}
+@keyframes br{50%{transform:scale(1.015,1.03)}}@keyframes bl{0%,93%,100%{transform:none}96%{transform:scaleY(.08)}}@keyframes hop{50%{transform:translateY(-15px) rotate(-2deg)}}@keyframes jump{45%{transform:translateY(-52px) scale(.97,1.05)}}@keyframes wave{to{transform:rotate(-26deg)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style></head><body>
+<main>
+<div class="room" id="room" data-mood="look">
+ <h1>寵物搵返走失咗嘅你</h1><p>示範：1 秒當 1 分鐘</p>
+ <svg viewBox="0 0 400 400" role="img" aria-label="枱面有隻寵物，個面係一部手機">
+  <g><rect x="24" y="84" width="104" height="132" rx="8" fill="var(--sky)"/><path d="M24 178h17v-30h17v18h16v-42h20v32h16v-14h18v66a8 8 0 0 1-8 8H32a8 8 0 0 1-8-8z" fill="var(--far)"/><path d="M24 196h14v-16h18v22h18v-26h18v18h16v-12h20v26a8 8 0 0 1-8 8H32a8 8 0 0 1-8-8z" fill="var(--near)"/><circle cx="104" cy="106" r="10" fill="#fff6d8"/><path d="M76 84v132M24 150h104" stroke="#f7ead2" stroke-width="5"/><rect x="24" y="84" width="104" height="132" rx="8" fill="none" stroke="#f7ead2" stroke-width="7"/></g>
+  <ellipse id="shade" cx="200" cy="389" rx="104" ry="11" fill="#000" opacity=".2"/>
+  <g><path d="M16 384q42-17 74 0q32-17 74 0v-34q-42-16-74 1q-32-17-74-1z" fill="#fffaf0" stroke="#8a5a2c" stroke-width="3" stroke-linejoin="round"/><path d="M90 351v33M30 360q26-8 50 0M30 370q26-8 50 0M100 360q26-8 50 0M100 370q26-8 50 0" fill="none" stroke="#b98c5a" stroke-width="2.4"/><path d="M318 388l52-14 6 9-52 9z" fill="#ffcf3d" stroke="#8a5a2c" stroke-width="2.4"/></g>
+  <g class="alarm"><rect x="146" y="196" width="108" height="190" rx="18" fill="#17323a" stroke="#0a1b20" stroke-width="4"/><circle cx="200" cy="284" r="34" fill="none" stroke="#dfe9e6" stroke-width="4"/><path d="M200 262v22l14 10" fill="none" stroke="#dfe9e6" stroke-width="4" stroke-linecap="round"/></g>
+  <g id="pet" tabindex="0" role="button" aria-label="掂一掂隻寵物">
+   <ellipse cx="164" cy="382" rx="27" ry="12" fill="#f3cf94" stroke="#8a5a2c" stroke-width="3"/><ellipse cx="236" cy="382" rx="27" ry="12" fill="#f3cf94" stroke="#8a5a2c" stroke-width="3"/>
+   <path d="M116 290q-28 14-24 48" fill="none" stroke="#8a5a2c" stroke-width="17" stroke-linecap="round"/><path d="M116 290q-28 14-24 48" fill="none" stroke="#f8dcae" stroke-width="11" stroke-linecap="round"/>
+   <g class="armR"><path d="M282 288q30-8 34-50" fill="none" stroke="#8a5a2c" stroke-width="17" stroke-linecap="round"/><path d="M282 288q30-8 34-50" fill="none" stroke="#f8dcae" stroke-width="11" stroke-linecap="round"/></g>
+   <g class="breath"><clipPath id="bd"><path d="M102 284C90 138 310 138 298 284C304 356 262 380 200 380C138 380 96 356 102 284Z"/></clipPath>
+    <path d="M150 176q-10-34 12-42q20 8 16 34zM250 176q10-34-12-42q-20 8-16 34z" fill="#fbe6bf" stroke="#8a5a2c" stroke-width="3.4" stroke-linejoin="round"/>
+    <path d="M102 284C90 138 310 138 298 284C304 356 262 380 200 380C138 380 96 356 102 284Z" fill="#fbe6bf"/><path clip-path="url(#bd)" d="M330 150V400H100V340C180 372 262 352 278 250C284 212 276 188 262 160Z" fill="#efc88b"/>
+    <path d="M102 284C90 138 310 138 298 284C304 356 262 380 200 380C138 380 96 356 102 284Z" fill="none" stroke="#8a5a2c" stroke-width="3.6"/>
+    <rect x="152" y="196" width="96" height="160" rx="16" fill="#17323a" stroke="#0a1b20" stroke-width="4"/><path d="M160 208q0-6 6-6h22l-28 60z" fill="#fff" opacity=".07"/><rect x="188" y="203" width="24" height="5" rx="2.5" fill="#35525b"/>
+    <g id="eyes"><g class="lids"><g class="m open"><ellipse cx="180" cy="268" rx="8.5" ry="11.5" fill="#a8f5dc"/><ellipse cx="220" cy="268" rx="8.5" ry="11.5" fill="#a8f5dc"/></g></g>
+     <path class="m down" d="M171 272q9 8 18 0M211 272q9 8 18 0" fill="none" stroke="#a8f5dc" stroke-width="5" stroke-linecap="round"/><path class="m glad" d="M171 272q9-13 18 0M211 272q9-13 18 0" fill="none" stroke="#a8f5dc" stroke-width="5.4" stroke-linecap="round"/>
+     <path class="m smile" d="M188 294q12 13 24 0" fill="none" stroke="#a8f5dc" stroke-width="5" stroke-linecap="round"/><ellipse class="m oh" cx="200" cy="300" rx="8" ry="9" fill="#a8f5dc"/><g class="m cheek" fill="#ff9d86" opacity=".75"><ellipse cx="166" cy="290" rx="7" ry="4.6"/><ellipse cx="234" cy="290" rx="7" ry="4.6"/></g></g>
+   </g></g>
+ </svg>
+ <div id="say" role="status" aria-live="polite"></div>
+</div>
+<section class="desk">
+ <div id="big"></div><p id="hint"></p>
+ <div id="setup"><label for="q">返嚟第一題做邊題？<input id="q" maxlength="14" value="第 8 題" autocomplete="off"></label></div>
+ <div class="row" id="modes"><button id="withPet" aria-pressed="true">有寵物</button><button id="noPet" aria-pressed="false">冇寵物</button></div>
+ <button class="main" id="go"></button>
+ <div class="score"><h2>你走失咗幾耐</h2><div class="bar"><div>有寵物</div><span><i id="b1"></i></span><b id="n1"></b></div><div class="bar no"><div>冇寵物</div><span><i id="b0"></i></span><b id="n0"></b></div><p>真正實驗就係咁比：15 個同學，每人試 10 日，睇邊啲日子走失少啲。</p></div>
+ <p class="foot">示範版。隻寵物真正個樣，由我哋自己畫。</p>
+</section>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id),room=$('room'),CAP=30;
+const lines=[[1,q=>q+'我幫你霸咗位！'],[4,()=>'我幫你寫咗個「解」字，其餘靠你喇。'],[10,()=>'我喺度等你，準備好先返嚟。']];
+let step='start',pet=true,t0=0,lost=0,left=0,best={1:null,0:null},poke=0;
+const q=()=>$('q').value.trim()||'第 8 題',sec=()=>(Date.now()-t0)/1000,mmss=m=>String(Math.max(0,Math.ceil(m))).padStart(2,'0')+':00';
+const show=(mood,say,big,hint,go)=>{room.dataset.mood=mood;if($('say').textContent!==say)$('say').textContent=say;$('big').textContent=big;$('hint').textContent=hint;$('go').textContent=go};
+function draw(){
+ room.classList.toggle('gone',!pet);$('setup').hidden=$('modes').hidden=!(step==='start'||step==='back');$('setup').hidden=step!=='start'||!pet;
+ $('withPet').setAttribute('aria-pressed',pet);$('noPet').setAttribute('aria-pressed',!pet);
+ const s=sec();
+ if(step==='start')show('look',pet?'今日一齊溫書？':'','',pet?'寫低返嚟做邊題，之後撳開始。':'冇寵物嗰日，就係一個普通計時器。','開始溫書');
+ if(step==='study')show('read',left?'':pet?left0:'',Math.floor(s)+' 分鐘',lost?'頭先走失咗 '+lost+' 分鐘。攰就休息。':'試下而家走去第二個 App，幾秒之後再返嚟。','休息 10 分鐘');
+ if(step==='break'){if(s>=10){step='late';t0+=10000;return draw()}show('look',pet&&s<3?'去啦，我唔會嘈你。':'',mmss(10-s),'休息緊，去邊個 App 都得。','跳去夠鐘')}
+ if(step==='late'){const l=lines.filter(x=>s>=x[0]).pop(),m=Math.min(CAP,Math.floor(s));show(!pet?'quiet':s>=14?'quiet':l?'call':'look',!pet?(s<2?'叮！夠鐘':''):s<1?'叮！夠鐘':s<14?l[1](q()):'','遲咗 '+m+' 分鐘',m>=CAP?'每次最多計 30 分鐘。':pet?(s>=14?'佢講完三次，收聲喇，靜靜等你。':'唔好撳掣住，睇下佢會點。'):'響完一聲，就冇人再叫你。','返嚟')}
+ if(step==='back')show('happy',pet?'返嚟就得！':'',pet?q():'返咗嚟','今次走失咗 '+lost+' 分鐘。'+(best[pet?0:1]===null?'試埋'+(pet?'冇':'有')+'寵物，比一比。':''),'再試一次');
+ for(const k of[1,0]){const v=best[k];$('b'+k).style.width=v===null?'0':Math.max(4,v/CAP*100)+'%';$('n'+k).textContent=v===null?'未試':v+' 分鐘'}
+}
+let left0='';
+$('go').onclick=()=>{if(step==='start'){step='study';lost=0;left0='';t0=Date.now()}else if(step==='study'){step='break';t0=Date.now()}else if(step==='break'){step='late';t0=Date.now()}else if(step==='late'){lost=Math.min(CAP,lost+Math.floor(sec()));best[pet?1:0]=lost;step='back'}else step='start';draw();if(step==='back'||step==='start')scrollTo({top:0,behavior:'smooth'})};
+$('withPet').onclick=()=>{pet=true;step='start';draw()};$('noPet').onclick=()=>{pet=false;step='start';draw()};
+document.addEventListener('visibilitychange',()=>{if(step!=='study')return draw();if(document.hidden)left=Date.now();else if(left){const a=Math.min(CAP,Math.round((Date.now()-left)/1000));t0+=Date.now()-left;left=0;if(a){lost=Math.min(CAP,lost+a);left0='你走失咗 '+a+' 分鐘。返嚟就得！';setTimeout(()=>{left0='';draw()},5000)}draw()}});
+const pat=()=>{if(!pet||step==='late')return;const w=['嘻嘻。','好癢呀！','溫書先啦。'][poke++%3];room.dataset.mood='happy';$('say').textContent=w;clearInterval(tick);tick=setTimeout(()=>{tick=setInterval(draw,250);draw()},1300)};
+$('pet').onclick=pat;$('pet').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pat()}};
+addEventListener('pointermove',e=>{const r=$('eyes').getBoundingClientRect(),c=v=>Math.max(-5,Math.min(5,v/40));$('eyes').setAttribute('transform',`translate(${c(e.clientX-r.x-r.width/2)} ${c(e.clientY-r.y-r.height/2)})`)});
+let tick=setInterval(draw,250);draw();
+}
+</script></body></html>
